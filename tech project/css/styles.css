@@ -2875,8 +2875,13 @@ body.cc-auth-checking > #campusBotSlot {
 :root[data-theme="dark"] .ai-copilot-card,
 :root[data-theme="dark"] .attendance-gauge-box,
 :root[data-theme="dark"] .scanner-input-box,
+:root[data-theme="dark"] .calendar-container,
 :root[data-theme="dark"] .calendar-wrapper,
+:root[data-theme="dark"] .calendar-cell,
 :root[data-theme="dark"] .calendar-day-cell,
+:root[data-theme="dark"] .live-panel-card,
+:root[data-theme="dark"] .project-vote-card,
+:root[data-theme="dark"] .synergy-radar-container,
 :root[data-theme="dark"] .booking-card,
 :root[data-theme="dark"] .squad-card,
 :root[data-theme="dark"] .toast {
@@ -2885,16 +2890,43 @@ body.cc-auth-checking > #campusBotSlot {
   border-color: var(--border-color) !important;
 }
 
+:root[data-theme="dark"] .spots-progress-box,
+:root[data-theme="dark"] .scan-viewfinder,
+:root[data-theme="dark"] .squad-chat-container,
+:root[data-theme="dark"] .live-qa-item,
+:root[data-theme="dark"] .calendar-cell.other-month {
+  background-color: var(--bg-subtle) !important;
+  color: var(--text-main) !important;
+  border-color: var(--border-color) !important;
+}
+
+:root[data-theme="dark"] .progress-track {
+  background-color: rgba(148, 163, 184, 0.2) !important;
+}
+
 :root[data-theme="dark"] .form-control,
 :root[data-theme="dark"] .search-box-input,
 :root[data-theme="dark"] .filter-pill,
 :root[data-theme="dark"] .btn-secondary,
 :root[data-theme="dark"] .notif-bell-btn,
 :root[data-theme="dark"] .mobile-nav-toggle,
-:root[data-theme="dark"] .qa-upvote-btn {
+:root[data-theme="dark"] .qa-upvote-btn,
+:root[data-theme="dark"] .chat-bubble {
   background-color: var(--bg-subtle) !important;
   color: var(--text-main) !important;
   border-color: var(--border-color) !important;
+}
+
+:root[data-theme="dark"] .btn-secondary:hover,
+:root[data-theme="dark"] .calendar-cell:hover,
+:root[data-theme="dark"] .live-qa-item:hover {
+  background-color: #23314f !important;
+}
+
+:root[data-theme="dark"] .btn-bookmark.saved {
+  background-color: rgba(37, 99, 235, 0.24) !important;
+  border-color: rgba(96, 165, 250, 0.55) !important;
+  color: #93c5fd !important;
 }
 
 :root[data-theme="dark"] .filter-pill.active {
@@ -2907,6 +2939,8 @@ body.cc-auth-checking > #campusBotSlot {
 :root[data-theme="dark"] .notif-dropdown-header,
 :root[data-theme="dark"] .campus-bot-messages,
 :root[data-theme="dark"] .campus-bot-quick-prompts,
+:root[data-theme="dark"] .campus-bot-input-row,
+:root[data-theme="dark"] .modal-footer,
 :root[data-theme="dark"] .ticket-footer,
 :root[data-theme="dark"] .card-footer {
   background-color: rgba(15, 23, 42, 0.55) !important;
@@ -2920,6 +2954,10 @@ body.cc-auth-checking > #campusBotSlot {
 
 :root[data-theme="dark"] .bot-msg-bubble {
   background-color: var(--bg-subtle) !important;
+  color: var(--text-main) !important;
+}
+
+:root[data-theme="dark"] .campus-bot-input-row input {
   color: var(--text-main) !important;
 }
 
