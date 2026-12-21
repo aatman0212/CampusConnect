@@ -67,7 +67,10 @@
                         <button class="filter-pill" data-category="gaming">Gaming</button>
                     </div>
 
-                    <div style="display: flex; gap: 8px;">
+                    <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                        <button type="button" class="filter-pill" id="savedOnlyBtn" onclick="toggleSavedFilter()" aria-pressed="false">
+                            Saved (0)
+                        </button>
                         <select id="typeFilter" class="form-control" style="width: auto; padding: 7px 12px; font-size: 0.84rem;">
                             <option value="all">All Formats</option>
                             <option value="Solo">Solo Events</option>
@@ -121,14 +124,48 @@
         let activeCategory = 'all';
         let searchQuery = '';
         let activeType = 'all';
+        let savedOnly = false;
+
+        function updateSavedPill() {
+            const btn = document.getElementById('savedOnlyBtn');
+            if (!btn) return;
+            const count = Store.getSavedEventIds().length;
+            btn.innerHTML = `${Store.icon('bookmark', 'cc-icon-sm')} Saved (${count})`;
+            btn.classList.toggle('active', savedOnly);
+            btn.setAttribute('aria-pressed', String(savedOnly));
+        }
+
+        function toggleSavedFilter() {
+            savedOnly = !savedOnly;
+            updateSavedPill();
+            renderEvents();
+        }
+
+        function toggleBookmarkByIndex(realIdx) {
+            const events = Store.getApprovedEvents();
+            const evt = events[realIdx];
+            if (!evt) return;
+            const res = Store.toggleSavedEvent(evt.id);
+            Store.showToast(res.saved ? `Saved "${evt.title}".` : `Removed "${evt.title}" from saved.`, 'info');
+            updateSavedPill();
+            renderEvents();
+        }
+
+        function shareEventByIndex(realIdx) {
+            const events = Store.getApprovedEvents();
+            const evt = events[realIdx];
+            Store.shareEvent(realIdx, evt ? evt.title : 'CampusConnect Event');
+        }
 
         function renderEvents() {
             const events = Store.getApprovedEvents();
             const grid = document.getElementById('eventsGrid');
             const noMsg = document.getElementById('noEventsMessage');
+            updateSavedPill();
 
             const filtered = events.filter(evt => {
                 if (Store.isEventPast(evt)) return false;
+                if (savedOnly && !Store.isEventSaved(evt.id)) return false;
                 const catMatch = (activeCategory === 'all') || (evt.category === activeCategory);
                 const typeMatch = (activeType === 'all') || (evt.eventType === activeType);
                 const q = searchQuery.toLowerCase();
@@ -227,6 +264,12 @@
                             <a href="${Store.getGoogleCalendarUrl(event)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" style="flex: 1 1 135px;" title="Add to Google Calendar" aria-label="Add ${Store.escapeHtml(event.title)} to Google Calendar">
                                 ${Store.icon('calendar', 'cc-icon-sm')} Google Calendar
                             </a>
+                            <button type="button" onclick="toggleBookmarkByIndex(${realIndex})" class="btn btn-secondary btn-sm btn-bookmark ${Store.isEventSaved(event.id) ? 'saved' : ''}" title="${Store.isEventSaved(event.id) ? 'Remove Bookmark' : 'Save Event'}" aria-label="Bookmark ${Store.escapeHtml(event.title)}">
+                                ${Store.icon('bookmark', 'cc-icon-sm')} ${Store.isEventSaved(event.id) ? 'Saved' : 'Save'}
+                            </button>
+                            <button type="button" onclick="shareEventByIndex(${realIndex})" class="btn btn-secondary btn-sm" title="Copy or Share Event Link" aria-label="Share ${Store.escapeHtml(event.title)}">
+                                ${Store.icon('share', 'cc-icon-sm')} Share
+                            </button>
                         </div>
                     </div>
                 `;
@@ -264,6 +307,8 @@
             document.querySelector('#categoryFilters .filter-pill[data-category="all"]').classList.add('active');
             activeType = 'all';
             document.getElementById('typeFilter').value = 'all';
+            savedOnly = false;
+            updateSavedPill();
             renderEvents();
         }
 
@@ -273,6 +318,7 @@
             await Auth.init();
             document.getElementById('sidebarElement').innerHTML = Store.renderSidebar('home');
             document.getElementById('campusBotSlot').innerHTML = Store.renderCampusBotFloating();
+            renderEvents();
         })();
 
         Auth.onAuthChange(() => {

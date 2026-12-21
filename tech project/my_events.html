@@ -80,6 +80,9 @@
                 <button class="tab-btn" id="tabPitches" onclick="switchDashboardTab('pitches')">
                     Pitched Events (<span id="pitchCountBadge">0</span>)
                 </button>
+                <button class="tab-btn" id="tabSaved" onclick="switchDashboardTab('saved')">
+                    Saved Events (<span id="savedCountBadge">0</span>)
+                </button>
             </div>
 
             <section id="bookingsView">
@@ -97,6 +100,15 @@
                     <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 6px;">No Events Pitched Yet</h3>
                     <p style="color: var(--text-muted); margin-bottom: 18px; font-size: 0.9rem;">Have an idea for a workshop, tournament, or meetup? Submit a proposal for review.</p>
                     <a href="new_event.html" class="btn btn-primary btn-sm">+ Pitch a New Event</a>
+                </div>
+            </section>
+
+            <section id="savedView" style="display: none;">
+                <div id="savedList" class="events-grid"></div>
+                <div id="noSavedMessage" style="display: none; text-align: center; padding: 56px 20px; background: #fff; border-radius: var(--radius-lg); border: 1px dashed var(--border-strong);">
+                    <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 6px;">No Saved Events Yet</h3>
+                    <p style="color: var(--text-muted); margin-bottom: 18px; font-size: 0.9rem;">Bookmark events in the catalog to compare schedules and book later.</p>
+                    <a href="index.html" class="btn btn-primary btn-sm">Explore Campus Events</a>
                 </div>
             </section>
         </main>
@@ -125,20 +137,17 @@
         function switchDashboardTab(tab) {
             const bView = document.getElementById('bookingsView');
             const pView = document.getElementById('pitchesView');
+            const sView = document.getElementById('savedView');
             const bTab = document.getElementById('tabBookings');
             const pTab = document.getElementById('tabPitches');
+            const sTab = document.getElementById('tabSaved');
 
-            if (tab === 'bookings') {
-                bView.style.display = 'block';
-                pView.style.display = 'none';
-                bTab.classList.add('active');
-                pTab.classList.remove('active');
-            } else {
-                bView.style.display = 'none';
-                pView.style.display = 'block';
-                pTab.classList.add('active');
-                bTab.classList.remove('active');
-            }
+            bView.style.display = tab === 'bookings' ? 'block' : 'none';
+            pView.style.display = tab === 'pitches' ? 'block' : 'none';
+            sView.style.display = tab === 'saved' ? 'block' : 'none';
+            bTab.classList.toggle('active', tab === 'bookings');
+            pTab.classList.toggle('active', tab === 'pitches');
+            sTab.classList.toggle('active', tab === 'saved');
         }
 
         function buildQrSvg(seed) {
@@ -370,6 +379,70 @@
             Store.bind3DTilt('.tilt-3d');
         }
 
+        function renderSavedEvents() {
+            const approved = Store.getApprovedEvents();
+            const savedEvents = Store.getSavedEvents();
+            const grid = document.getElementById('savedList');
+            const emptyMsg = document.getElementById('noSavedMessage');
+            document.getElementById('savedCountBadge').textContent = savedEvents.length;
+
+            if (savedEvents.length === 0) {
+                grid.innerHTML = '';
+                emptyMsg.style.display = 'block';
+                return;
+            }
+            emptyMsg.style.display = 'none';
+
+            grid.innerHTML = savedEvents.map(evt => {
+                const realIdx = approved.findIndex(e => e.id === evt.id);
+                const isSoldOut = evt.spots <= 0 || Store.isEventPast(evt);
+                return `
+                    <div class="event-card tilt-3d">
+                        <div class="card-header-visual ${evt.category || 'tech'}">
+                            <span class="card-category-tag">${Store.escapeHtml(evt.category || 'Event')}</span>
+                            <span class="badge ${evt.eventType === 'Group' ? 'badge-group' : 'badge-solo'}">
+                                ${Store.escapeHtml(evt.eventType || 'Solo')}
+                            </span>
+                        </div>
+                        <div class="card-body">
+                            <h3 class="card-title">${Store.escapeHtml(evt.title)}</h3>
+                            <p class="card-desc">${Store.escapeHtml(evt.description)}</p>
+                            <div class="card-meta-list">
+                                <div class="card-meta-item">
+                                    <span class="icon">${Store.icon('calendar', 'cc-icon-sm')}</span>
+                                    <span>${Store.escapeHtml(evt.startDate)}</span>
+                                </div>
+                                <div class="card-meta-item">
+                                    <span class="icon">${Store.icon('pin', 'cc-icon-sm')}</span>
+                                    <span>${Store.escapeHtml(evt.venue || 'Campus Venue')}</span>
+                                </div>
+                            </div>
+                            <div class="card-footer" style="margin-top: auto; flex-wrap: wrap;">
+                                ${!isSoldOut && realIdx >= 0
+                                    ? `<a href="book.html?event=${realIdx}" class="btn btn-primary btn-sm" style="flex: 1 1 120px;">Book Spot</a>`
+                                    : `<span class="badge badge-warning" style="flex: 1 1 120px; text-align: center;">Unavailable</span>`
+                                }
+                                <button type="button" onclick="Store.shareEvent(${realIdx >= 0 ? realIdx : 0}, '${Store.escapeHtml(evt.title).replace(/'/g, "\\'")}')" class="btn btn-secondary btn-sm">
+                                    ${Store.icon('share', 'cc-icon-sm')} Share
+                                </button>
+                                <button type="button" onclick="removeSavedEvent('${Store.escapeHtml(evt.id)}')" class="btn btn-secondary btn-sm">
+                                    Remove
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            Store.bind3DTilt('.tilt-3d');
+        }
+
+        function removeSavedEvent(eventId) {
+            Store.toggleSavedEvent(eventId);
+            Store.showToast('Removed from Saved Events.', 'info');
+            renderSavedEvents();
+        }
+
         (async function protectMyEventsRoute() {
             const guard = await Auth.guardPage({ requiresAuth: true });
             if (!guard.allowed) return;
@@ -378,6 +451,7 @@
             document.getElementById('campusBotSlot').innerHTML = Store.renderCampusBotFloating();
             renderBookings();
             renderPitches();
+            renderSavedEvents();
         })();
 
         Auth.onAuthChange((_event, user) => {

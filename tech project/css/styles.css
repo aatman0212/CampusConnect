@@ -2799,3 +2799,137 @@ body.cc-auth-checking > #campusBotSlot {
   border-color: #fde68a;
   color: #92400e;
 }
+
+/* ==========================================================
+   Sidebar Theme Toggle, Bookmarks & Site-Wide Dark Mode
+   ========================================================== */
+.sidebar-theme-row {
+  padding: 6px 6px 10px;
+}
+
+.sidebar-theme-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  color: #cbd5e1;
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition: var(--transition);
+}
+
+.sidebar-theme-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+.btn-bookmark.saved {
+  background: var(--primary-light);
+  border-color: #93c5fd;
+  color: var(--primary);
+}
+
+.btn-bookmark.saved svg {
+  fill: currentColor;
+}
+
+:root[data-theme="dark"] {
+  --primary-light: rgba(37, 99, 235, 0.18);
+  --accent-light: rgba(14, 165, 233, 0.16);
+  --success-light: rgba(5, 150, 105, 0.18);
+  --warning-light: rgba(217, 119, 6, 0.18);
+  --danger-light: rgba(220, 38, 38, 0.18);
+
+  --bg-main: #090f1d;
+  --bg-surface: #111a2e;
+  --bg-subtle: #18233c;
+  --bg-sidebar: #060b16;
+
+  --text-main: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --text-light: #64748b;
+
+  --border-color: rgba(148, 163, 184, 0.18);
+  --border-strong: rgba(148, 163, 184, 0.3);
+}
+
+:root[data-theme="dark"] .top-bar,
+:root[data-theme="dark"] .event-card,
+:root[data-theme="dark"] .search-filter-section,
+:root[data-theme="dark"] .modal-card,
+:root[data-theme="dark"] .stat-card,
+:root[data-theme="dark"] .admin-table,
+:root[data-theme="dark"] .ticket-card,
+:root[data-theme="dark"] .review-card,
+:root[data-theme="dark"] .pitch-card,
+:root[data-theme="dark"] .venue-drawer-card,
+:root[data-theme="dark"] .badge-achievement-card,
+:root[data-theme="dark"] .notif-dropdown-menu,
+:root[data-theme="dark"] .campus-bot-window,
+:root[data-theme="dark"] .ai-copilot-card,
+:root[data-theme="dark"] .attendance-gauge-box,
+:root[data-theme="dark"] .scanner-input-box,
+:root[data-theme="dark"] .calendar-wrapper,
+:root[data-theme="dark"] .calendar-day-cell,
+:root[data-theme="dark"] .booking-card,
+:root[data-theme="dark"] .squad-card,
+:root[data-theme="dark"] .toast {
+  background-color: var(--bg-surface) !important;
+  color: var(--text-main) !important;
+  border-color: var(--border-color) !important;
+}
+
+:root[data-theme="dark"] .form-control,
+:root[data-theme="dark"] .search-box-input,
+:root[data-theme="dark"] .filter-pill,
+:root[data-theme="dark"] .btn-secondary,
+:root[data-theme="dark"] .notif-bell-btn,
+:root[data-theme="dark"] .mobile-nav-toggle,
+:root[data-theme="dark"] .qa-upvote-btn {
+  background-color: var(--bg-subtle) !important;
+  color: var(--text-main) !important;
+  border-color: var(--border-color) !important;
+}
+
+:root[data-theme="dark"] .filter-pill.active {
+  background-color: var(--primary) !important;
+  color: #ffffff !important;
+  border-color: var(--primary) !important;
+}
+
+:root[data-theme="dark"] .admin-table th,
+:root[data-theme="dark"] .notif-dropdown-header,
+:root[data-theme="dark"] .campus-bot-messages,
+:root[data-theme="dark"] .campus-bot-quick-prompts,
+:root[data-theme="dark"] .ticket-footer,
+:root[data-theme="dark"] .card-footer {
+  background-color: rgba(15, 23, 42, 0.55) !important;
+  border-color: var(--border-color) !important;
+}
+
+:root[data-theme="dark"] .admin-table tr:hover td,
+:root[data-theme="dark"] .notif-item:hover {
+  background-color: rgba(30, 41, 59, 0.7) !important;
+}
+
+:root[data-theme="dark"] .bot-msg-bubble {
+  background-color: var(--bg-subtle) !important;
+  color: var(--text-main) !important;
+}
+
+:root[data-theme="dark"] #noEventsMessage,
+:root[data-theme="dark"] #noTicketsMessage,
+:root[data-theme="dark"] #noPitchesMessage,
+:root[data-theme="dark"] #noSavedMessage,
+:root[data-theme="dark"] #noPendingMessage,
+:root[data-theme="dark"] #adminAccessGuard,
+:root[data-theme="dark"] #checkinAccessGuard {
+  background-color: var(--bg-surface) !important;
+  border-color: var(--border-strong) !important;
+}

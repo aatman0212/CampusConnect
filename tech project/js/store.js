@@ -16,7 +16,9 @@ const Store = (function() {
     CHECKINS: 'cc_checkins',
     LIVE_QUESTIONS: 'cc_live_questions',
     PROJECT_SHOWCASE: 'cc_project_showcase',
-    CLAIMED_DROPS: 'cc_claimed_drops'
+    CLAIMED_DROPS: 'cc_claimed_drops',
+    SAVED_EVENTS: 'cc_saved_events',
+    THEME: 'cc_theme'
   };
 
   // --- Crisp Stroke SVG Icon Library (No Emoji Spam) ---
@@ -53,7 +55,12 @@ const Store = (function() {
     cpu: '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/>',
     printer: '<polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
     rotate: '<polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>',
-    sparkles: '<path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>'
+    sparkles: '<path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>',
+    bookmark: '<path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>',
+    share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>',
+    moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+    sun: '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>',
+    download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>'
   };
 
   function icon(name, extraClass = '') {
@@ -639,6 +646,132 @@ const Store = (function() {
     if (!localStorage.getItem(STORAGE_KEYS.CHECKINS)) {
       localStorage.setItem(STORAGE_KEYS.CHECKINS, JSON.stringify({}));
     }
+    applyTheme(getTheme());
+  }
+
+  // --- Theme (Dark / Light Mode) ---
+  function getTheme() {
+    const saved = localStorage.getItem(STORAGE_KEYS.THEME);
+    return saved === 'dark' ? 'dark' : 'light';
+  }
+
+  function applyTheme(theme) {
+    const normalized = theme === 'dark' ? 'dark' : 'light';
+    if (typeof document !== 'undefined' && document.documentElement) {
+      document.documentElement.setAttribute('data-theme', normalized);
+    }
+    localStorage.setItem(STORAGE_KEYS.THEME, normalized);
+    updateThemeButtons(normalized);
+    return normalized;
+  }
+
+  function updateThemeButtons(theme) {
+    if (typeof document === 'undefined') return;
+    document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+      const isDark = theme === 'dark';
+      btn.innerHTML = `${icon(isDark ? 'sun' : 'moon', 'cc-icon-sm')}<span>${isDark ? 'Light Mode' : 'Dark Mode'}</span>`;
+      btn.setAttribute('aria-pressed', String(isDark));
+    });
+  }
+
+  function toggleTheme() {
+    const next = getTheme() === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    showToast(`Switched to ${next} mode.`, 'info');
+    return next;
+  }
+
+  // --- Event Bookmarks & Share Links ---
+  function getSavedStorageScope() {
+    const user = getCurrentUser();
+    return user && user.email ? user.email.toLowerCase() : 'guest';
+  }
+
+  function getSavedEventIds() {
+    const map = safeJsonParse(localStorage.getItem(STORAGE_KEYS.SAVED_EVENTS), {});
+    if (Array.isArray(map)) return map;
+    const scope = getSavedStorageScope();
+    const list = map && Array.isArray(map[scope]) ? map[scope] : [];
+    const guestList = scope !== 'guest' && map && Array.isArray(map.guest) ? map.guest : [];
+    return Array.from(new Set([...list, ...guestList]));
+  }
+
+  function isEventSaved(eventId) {
+    if (!eventId) return false;
+    return getSavedEventIds().includes(eventId);
+  }
+
+  function toggleSavedEvent(eventId) {
+    if (!eventId) return { saved: false, count: 0 };
+    const scope = getSavedStorageScope();
+    const raw = safeJsonParse(localStorage.getItem(STORAGE_KEYS.SAVED_EVENTS), {});
+    const map = Array.isArray(raw) ? { [scope]: raw } : (raw && typeof raw === 'object' ? raw : {});
+    const current = new Set(getSavedEventIds());
+
+    let saved;
+    if (current.has(eventId)) {
+      current.delete(eventId);
+      saved = false;
+    } else {
+      current.add(eventId);
+      saved = true;
+    }
+    const nextArr = Array.from(current);
+    map[scope] = nextArr;
+    if (scope !== 'guest' && map.guest) {
+      delete map.guest;
+    }
+    localStorage.setItem(STORAGE_KEYS.SAVED_EVENTS, JSON.stringify(map));
+    return { saved, count: nextArr.length };
+  }
+
+  function getSavedEvents() {
+    const ids = new Set(getSavedEventIds());
+    return getApprovedEvents().filter(evt => ids.has(evt.id));
+  }
+
+  async function shareEvent(eventIndex, eventTitle = 'CampusConnect Event') {
+    const shareUrl = typeof window !== 'undefined'
+      ? new URL(`book.html?event=${encodeURIComponent(eventIndex)}`, window.location.href).href
+      : `book.html?event=${eventIndex}`;
+
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: eventTitle,
+          text: `Check out "${eventTitle}" on CampusConnect`,
+          url: shareUrl
+        });
+        return { shared: true, method: 'native' };
+      } catch (e) {
+        if (e && e.name === 'AbortError') return { shared: false, method: 'cancelled' };
+      }
+    }
+
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        showToast('Event link copied to clipboard.', 'success');
+        return { shared: true, method: 'clipboard', url: shareUrl };
+      }
+    } catch (e) {}
+
+    if (typeof document !== 'undefined') {
+      const ta = document.createElement('textarea');
+      ta.value = shareUrl;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Event link copied to clipboard.', 'success');
+      } catch (err) {
+        showToast(`Share URL: ${shareUrl}`, 'info');
+      }
+      ta.remove();
+    }
+    return { shared: true, method: 'fallback', url: shareUrl };
   }
 
   // --- Auth APIs ---
@@ -1712,6 +1845,12 @@ const Store = (function() {
           </a>
         ` : ''}
       </nav>
+      <div class="sidebar-theme-row">
+        <button type="button" class="sidebar-theme-btn" data-theme-toggle onclick="Store.toggleTheme()" aria-pressed="${getTheme() === 'dark'}">
+          ${icon(getTheme() === 'dark' ? 'sun' : 'moon', 'cc-icon-sm')}
+          <span>${getTheme() === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
+        </button>
+      </div>
       <div class="sidebar-user">
         ${userHtml}
       </div>
@@ -1953,7 +2092,15 @@ const Store = (function() {
     showToast,
     bind3DTilt,
     burstParticles,
-    floatPlusOne
+    floatPlusOne,
+    getTheme,
+    applyTheme,
+    toggleTheme,
+    getSavedEventIds,
+    isEventSaved,
+    toggleSavedEvent,
+    getSavedEvents,
+    shareEvent
   };
 })();
 if (typeof window !== 'undefined') {
