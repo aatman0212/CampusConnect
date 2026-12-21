@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CampusConnect - Login & Register</title>
+    <title>CampusConnect - Sign In &amp; Register</title>
     <link rel="stylesheet" href="css/styles.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <style>
         body {
-            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #1e3a8a 100%);
+            background: #0b1120;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -20,34 +20,41 @@
 
         .auth-container {
             width: 100%;
-            max-width: 480px;
+            max-width: 470px;
             background: #ffffff;
-            border-radius: var(--radius-lg);
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.4);
+            border-radius: var(--radius-xl);
+            box-shadow: 0 24px 48px rgba(0, 0, 0, 0.35);
             overflow: hidden;
             border: 1px solid rgba(255, 255, 255, 0.1);
+            animation: modalFadeIn 0.3s var(--ease-spring);
         }
 
         .auth-header {
-            background: linear-gradient(135deg, #2563eb, #7c3aed);
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
             color: #ffffff;
-            padding: 32px 28px 24px;
+            padding: 28px 26px 22px;
             text-align: center;
         }
 
-        .auth-header .logo {
-            font-size: 2.2rem;
-            margin-bottom: 8px;
+        .auth-logo-box {
+            width: 46px;
+            height: 46px;
+            border-radius: 12px;
+            background: var(--primary);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 10px;
         }
 
         .auth-header h2 {
-            font-size: 1.5rem;
-            font-weight: 700;
+            font-size: 1.4rem;
+            font-weight: 800;
         }
 
         .auth-header p {
-            font-size: 0.88rem;
-            color: #e0e7ff;
+            font-size: 0.86rem;
+            color: #cbd5e1;
             margin-top: 4px;
         }
 
@@ -59,10 +66,10 @@
 
         .auth-tab {
             flex: 1;
-            padding: 14px;
+            padding: 13px;
             text-align: center;
             font-weight: 600;
-            font-size: 0.95rem;
+            font-size: 0.9rem;
             color: var(--text-muted);
             border: none;
             background: none;
@@ -73,108 +80,137 @@
         .auth-tab.active {
             color: var(--primary);
             background: #ffffff;
-            border-bottom: 3px solid var(--primary);
+            border-bottom: 2.5px solid var(--primary);
         }
 
         .auth-body {
-            padding: 28px;
+            padding: 24px 26px 26px;
         }
 
-        .demo-login-box {
-            background-color: #f1f5f9;
-            border: 1px solid #e2e8f0;
+        .auth-notice {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #1e40af;
+            border-radius: var(--radius-md);
+            padding: 10px 12px;
+            font-size: 0.82rem;
+            margin-bottom: 14px;
+            display: none;
+        }
+
+        .auth-feedback {
+            border-radius: var(--radius-md);
+            padding: 10px 12px;
+            font-size: 0.82rem;
+            margin-bottom: 14px;
+            display: none;
+        }
+
+        .auth-feedback.error {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+        }
+
+        .auth-feedback.success {
+            background: #ecfdf5;
+            border: 1px solid #a7f3d0;
+            color: #065f46;
+        }
+
+        .supabase-config-panel {
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
             border-radius: var(--radius-md);
             padding: 14px;
-            margin-bottom: 22px;
+            margin-bottom: 16px;
+            display: none;
         }
 
-        .demo-login-box p {
-            font-size: 0.78rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            color: #475569;
-            margin-bottom: 8px;
-        }
-
-        .demo-btns {
+        .auth-footer-links {
             display: flex;
-            gap: 10px;
-        }
-
-        .demo-btns button {
-            flex: 1;
-            padding: 8px 10px;
-            font-size: 0.8rem;
-            font-weight: 600;
-            border-radius: var(--radius-sm);
-            border: 1px solid var(--border-color);
-            background: #ffffff;
-            color: #334155;
-            transition: var(--transition);
-            display: flex;
+            justify-content: space-between;
             align-items: center;
-            justify-content: center;
-            gap: 6px;
+            gap: 10px;
+            margin-top: 14px;
+            font-size: 0.82rem;
+            color: var(--text-muted);
         }
 
-        .demo-btns button:hover {
-            background-color: var(--primary-light);
-            border-color: var(--primary);
+        .auth-footer-links a {
             color: var(--primary);
+            font-weight: 600;
         }
     </style>
 </head>
 <body>
-
     <div class="auth-container">
         <div class="auth-header">
-            <div class="logo">🎓</div>
+            <div class="auth-logo-box" id="authLogoSlot"></div>
             <h2>CampusConnect</h2>
-            <p>Your portal for university events, hackathons & squads</p>
+            <p>University events, squads, and digital passes</p>
         </div>
 
-        <div class="auth-tabs">
+        <div class="auth-tabs" id="authTabs">
             <button class="auth-tab active" id="tabLogin" onclick="switchTab('login')">Sign In</button>
             <button class="auth-tab" id="tabRegister" onclick="switchTab('register')">Create Account</button>
         </div>
 
         <div class="auth-body">
-            <!-- 1-Click Demo Login Box -->
-            <div class="demo-login-box">
-                <p>⚡ Quick Demo Testing Logins:</p>
-                <div class="demo-btns">
-                    <button type="button" onclick="demoLogin('student')">
-                        🎓 Demo Student
-                    </button>
-                    <button type="button" onclick="demoLogin('admin')">
-                        🛡️ Demo Admin
-                    </button>
+            <div id="supabaseStatusBanner" class="cc-auth-status-banner pending">
+                <span id="supabaseStatusText">Checking Supabase Auth configuration...</span>
+                <button type="button" class="btn btn-secondary btn-sm" style="padding: 4px 10px; font-size: 0.74rem;" onclick="toggleConfigPanel()">
+                    Configure
+                </button>
+            </div>
+
+            <div id="supabaseConfigPanel" class="supabase-config-panel">
+                <div style="font-size: 0.8rem; font-weight: 700; color: var(--text-main); margin-bottom: 6px;">
+                    Connect Supabase Project
+                </div>
+                <p style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 10px; line-height: 1.45;">
+                    Paste your <strong>Project URL</strong> and <strong>Publishable key</strong> (<code>sb_publishable_...</code> or <code>anon</code> key) from Supabase Dashboard &rarr; Project Settings &rarr; API, or set them permanently in <code>tech project/js/supabase-config.js</code>.
+                </p>
+                <div class="form-group" style="margin-bottom: 10px;">
+                    <label for="cfgSupabaseUrl" style="font-size: 0.76rem;">Supabase Project URL</label>
+                    <input type="url" id="cfgSupabaseUrl" class="form-control" placeholder="https://your-project-ref.supabase.co">
+                </div>
+                <div class="form-group" style="margin-bottom: 10px;">
+                    <label for="cfgSupabaseKey" style="font-size: 0.76rem;">Publishable / Anon Key</label>
+                    <input type="text" id="cfgSupabaseKey" class="form-control mono" placeholder="sb_publishable_...">
+                </div>
+                <div style="display: flex; gap: 8px; justify-content: flex-end;">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="clearSupabaseConfig()">Clear</button>
+                    <button type="button" class="btn btn-primary btn-sm" onclick="saveSupabaseConfig()">Save &amp; Connect</button>
                 </div>
             </div>
 
-            <!-- Login Form -->
+            <div id="routeNotice" class="auth-notice"></div>
+            <div id="authFeedback" class="auth-feedback"></div>
+
+            <!-- Sign In Form -->
             <form id="loginForm" onsubmit="handleLogin(event)">
                 <div class="form-group">
                     <label for="loginEmail">Campus Email</label>
-                    <input type="email" id="loginEmail" class="form-control" placeholder="name@campus.edu" required value="alex.rivera@campus.edu">
+                    <input type="email" id="loginEmail" class="form-control" placeholder="name@campus.edu" required autocomplete="email">
                 </div>
 
                 <div class="form-group">
                     <label for="loginPassword">Password</label>
-                    <input type="password" id="loginPassword" class="form-control" placeholder="••••••••" required value="password123">
+                    <input type="password" id="loginPassword" class="form-control" placeholder="Enter your password" required autocomplete="current-password">
                 </div>
 
-                <button type="submit" class="btn btn-primary btn-block btn-lg" style="margin-top: 10px;">
-                    Sign In →
+                <button type="submit" id="loginSubmitBtn" class="btn btn-primary btn-block btn-lg" style="margin-top: 8px;">
+                    Sign In &rarr;
                 </button>
-                
-                <div style="text-align: center; margin-top: 16px; font-size: 0.88rem; color: var(--text-muted);">
-                    Don't have an account? <a href="javascript:void(0)" onclick="switchTab('register')" style="color: var(--primary); font-weight: 600;">Register here</a>
+
+                <div class="auth-footer-links">
+                    <a href="javascript:void(0)" onclick="switchTab('forgot')">Forgot password?</a>
+                    <span>New here? <a href="javascript:void(0)" onclick="switchTab('register')">Create account</a></span>
                 </div>
             </form>
 
-            <!-- Register Form -->
+            <!-- Create Account Form -->
             <form id="registerForm" style="display: none;" onsubmit="handleRegister(event)">
                 <div class="form-group">
                     <label for="regName">Full Name</label>
@@ -184,7 +220,7 @@
                 <div class="form-row">
                     <div class="form-group">
                         <label for="regEmail">University Email</label>
-                        <input type="email" id="regEmail" class="form-control" placeholder="jane@campus.edu" required>
+                        <input type="email" id="regEmail" class="form-control" placeholder="jane@campus.edu" required autocomplete="email">
                     </div>
                     <div class="form-group">
                         <label for="regPhone">Phone Number</label>
@@ -199,7 +235,7 @@
                     </div>
                     <div class="form-group">
                         <label for="regBranch">Branch / Major</label>
-                        <input type="text" id="regBranch" class="form-control" placeholder="e.g. Computer Science" required>
+                        <input type="text" id="regBranch" class="form-control" placeholder="Computer Science" required>
                     </div>
                 </div>
 
@@ -208,104 +244,303 @@
                     <select id="regRole" class="form-control" required>
                         <option value="student">Student / Attendee</option>
                         <option value="organizer">Club Organizer / Society Lead</option>
-                        <option value="admin">Campus Administrator</option>
                     </select>
                 </div>
 
                 <div class="form-group">
-                    <label for="regPassword">Create Password</label>
-                    <input type="password" id="regPassword" class="form-control" placeholder="At least 6 characters" required minlength="6">
+                    <label for="regPassword">Password</label>
+                    <input type="password" id="regPassword" class="form-control" placeholder="At least 6 characters" required minlength="6" autocomplete="new-password">
                 </div>
 
-                <button type="submit" class="btn btn-primary btn-block btn-lg" style="margin-top: 10px;">
-                    Create Account →
+                <button type="submit" id="registerSubmitBtn" class="btn btn-primary btn-block btn-lg" style="margin-top: 8px;">
+                    Create Account &rarr;
                 </button>
 
-                <div style="text-align: center; margin-top: 16px; font-size: 0.88rem; color: var(--text-muted);">
+                <div style="text-align: center; margin-top: 16px; font-size: 0.86rem; color: var(--text-muted);">
                     Already registered? <a href="javascript:void(0)" onclick="switchTab('login')" style="color: var(--primary); font-weight: 600;">Sign in</a>
                 </div>
             </form>
+
+            <!-- Forgot Password Form -->
+            <form id="forgotForm" style="display: none;" onsubmit="handleForgotPassword(event)">
+                <p style="font-size: 0.86rem; color: var(--text-muted); margin-bottom: 14px;">
+                    Enter your campus email address and Supabase Auth will send you a password reset link.
+                </p>
+                <div class="form-group">
+                    <label for="forgotEmail">Campus Email</label>
+                    <input type="email" id="forgotEmail" class="form-control" placeholder="name@campus.edu" required>
+                </div>
+                <button type="submit" id="forgotSubmitBtn" class="btn btn-primary btn-block btn-lg">
+                    Send Reset Link
+                </button>
+                <div style="text-align: center; margin-top: 16px; font-size: 0.86rem;">
+                    <a href="javascript:void(0)" onclick="switchTab('login')" style="color: var(--primary); font-weight: 600;">&larr; Back to Sign In</a>
+                </div>
+            </form>
+
+            <!-- Set New Password Form (Recovery Mode) -->
+            <form id="recoveryForm" style="display: none;" onsubmit="handleRecoveryUpdate(event)">
+                <p style="font-size: 0.86rem; color: var(--text-muted); margin-bottom: 14px;">
+                    Set a new password for your CampusConnect account.
+                </p>
+                <div class="form-group">
+                    <label for="recoveryPassword">New Password</label>
+                    <input type="password" id="recoveryPassword" class="form-control" placeholder="At least 6 characters" required minlength="6" autocomplete="new-password">
+                </div>
+                <button type="submit" id="recoverySubmitBtn" class="btn btn-primary btn-block btn-lg">
+                    Update Password &amp; Continue
+                </button>
+            </form>
+
+            <div style="text-align: center; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border-color); font-size: 0.82rem;">
+                <a href="index.html" style="color: var(--text-muted); font-weight: 600;">&larr; Browse Public Events Catalog</a>
+            </div>
         </div>
     </div>
 
-    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-config.js"></script>
     <script src="js/store.js"></script>
+    <script src="js/auth.js"></script>
     <script>
+        document.getElementById('authLogoSlot').innerHTML = Store.icon('cap', 'cc-icon-lg');
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const rawRedirect = urlParams.get('redirect');
+        const redirectTarget = rawRedirect ? Auth.sanitizeRedirectTarget(rawRedirect) : null;
+        const reasonParam = urlParams.get('reason');
+
+        if (reasonParam === 'auth_required' && redirectTarget) {
+            const notice = document.getElementById('routeNotice');
+            notice.textContent = `Please sign in to access ${redirectTarget.split('?')[0]}.`;
+            notice.style.display = 'block';
+        } else if (reasonParam === 'setup_required') {
+            const notice = document.getElementById('routeNotice');
+            notice.textContent = 'Protected route requires Supabase Auth. Configure your Supabase Project URL and Publishable Key below to sign in.';
+            notice.style.display = 'block';
+        }
+
+        function updateConnectionBanner() {
+            const banner = document.getElementById('supabaseStatusBanner');
+            const text = document.getElementById('supabaseStatusText');
+            const cfg = SupabaseConfig.getConfig();
+
+            if (Auth.isConfigured()) {
+                banner.className = 'cc-auth-status-banner connected';
+                text.textContent = `Supabase Auth connected (${cfg.source === 'runtime' ? 'browser config' : 'project config'})`;
+                document.getElementById('cfgSupabaseUrl').value = cfg.url;
+                document.getElementById('cfgSupabaseKey').value = cfg.publishableKey;
+            } else {
+                banner.className = 'cc-auth-status-banner pending';
+                text.textContent = 'Supabase Auth not configured yet';
+                document.getElementById('supabaseConfigPanel').style.display = 'block';
+            }
+        }
+
+        function toggleConfigPanel() {
+            const panel = document.getElementById('supabaseConfigPanel');
+            panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
+        }
+
+        function saveSupabaseConfig() {
+            const url = document.getElementById('cfgSupabaseUrl').value;
+            const key = document.getElementById('cfgSupabaseKey').value;
+            const res = SupabaseConfig.saveRuntimeConfig(url, key);
+            if (!res.success) {
+                showFeedback(res.message, 'error');
+                return;
+            }
+            Auth.resetClient();
+            updateConnectionBanner();
+            document.getElementById('supabaseConfigPanel').style.display = 'none';
+            showFeedback('Supabase configuration saved. You can now sign in or create an account.', 'success');
+            Store.showToast('Supabase Auth connected.', 'success');
+        }
+
+        function clearSupabaseConfig() {
+            SupabaseConfig.clearRuntimeConfig();
+            Auth.resetClient();
+            document.getElementById('cfgSupabaseUrl').value = '';
+            document.getElementById('cfgSupabaseKey').value = '';
+            updateConnectionBanner();
+            showFeedback('Browser Supabase config cleared.', 'success');
+        }
+
+        function showFeedback(message, type) {
+            const box = document.getElementById('authFeedback');
+            box.textContent = message;
+            box.className = `auth-feedback ${type}`;
+            box.style.display = 'block';
+        }
+
+        function clearFeedback() {
+            const box = document.getElementById('authFeedback');
+            box.style.display = 'none';
+            box.textContent = '';
+        }
+
         function switchTab(tab) {
+            clearFeedback();
             const loginForm = document.getElementById('loginForm');
             const registerForm = document.getElementById('registerForm');
+            const forgotForm = document.getElementById('forgotForm');
+            const recoveryForm = document.getElementById('recoveryForm');
             const tabLogin = document.getElementById('tabLogin');
             const tabRegister = document.getElementById('tabRegister');
 
+            loginForm.style.display = 'none';
+            registerForm.style.display = 'none';
+            forgotForm.style.display = 'none';
+            recoveryForm.style.display = 'none';
+            tabLogin.classList.remove('active');
+            tabRegister.classList.remove('active');
+
             if (tab === 'login') {
                 loginForm.style.display = 'block';
-                registerForm.style.display = 'none';
                 tabLogin.classList.add('active');
-                tabRegister.classList.remove('active');
-            } else {
-                loginForm.style.display = 'none';
+            } else if (tab === 'register') {
                 registerForm.style.display = 'block';
                 tabRegister.classList.add('active');
-                tabLogin.classList.remove('active');
+            } else if (tab === 'forgot') {
+                forgotForm.style.display = 'block';
+            } else if (tab === 'recovery') {
+                recoveryForm.style.display = 'block';
             }
         }
 
-        function demoLogin(type) {
-            if (type === 'student') {
-                document.getElementById('loginEmail').value = 'alex.rivera@campus.edu';
-                document.getElementById('loginPassword').value = 'password123';
-            } else {
-                document.getElementById('loginEmail').value = 'admin@campus.edu';
-                document.getElementById('loginPassword').value = 'admin123';
-            }
-            switchTab('login');
-            Store.showToast(`Prefilled demo ${type} credentials! Click Sign In.`, 'info');
-        }
-
-        function handleLogin(e) {
+        async function handleLogin(e) {
             e.preventDefault();
+            clearFeedback();
+            const btn = document.getElementById('loginSubmitBtn');
+            btn.disabled = true;
+            btn.textContent = 'Signing in...';
+
             const email = document.getElementById('loginEmail').value.trim();
             const pass = document.getElementById('loginPassword').value;
+            const res = await Auth.signIn(email, pass);
 
-            const res = Store.loginUser(email, pass);
+            btn.disabled = false;
+            btn.innerHTML = 'Sign In &rarr;';
+
             if (!res.success) {
+                showFeedback(res.message, 'error');
                 Store.showToast(res.message, 'error');
                 return;
             }
 
-            Store.showToast(`Welcome back, ${res.user.name}! Redirecting...`, 'success');
+            Store.showToast(`Welcome back, ${res.user.name}.`, 'success');
+            const dest = redirectTarget || (res.user.role === 'admin' ? 'approveeventadminpage.html' : 'index.html');
             setTimeout(() => {
-                if (res.user.role === 'admin') {
-                    window.location.href = 'approveeventadminpage.html';
-                } else {
-                    window.location.href = 'index.html';
-                }
-            }, 800);
+                window.location.href = dest;
+            }, 350);
         }
 
-        function handleRegister(e) {
+        async function handleRegister(e) {
             e.preventDefault();
+            clearFeedback();
+
+            const phone = document.getElementById('regPhone').value.trim();
+            const cleanedPhone = phone.replace(/[\s\-()+]/g, '');
+            if (!/^\d{10,12}$/.test(cleanedPhone)) {
+                showFeedback('Please enter a valid 10-digit phone number.', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('registerSubmitBtn');
+            btn.disabled = true;
+            btn.textContent = 'Creating account...';
+
             const userData = {
                 name: document.getElementById('regName').value.trim(),
                 email: document.getElementById('regEmail').value.trim(),
-                phone: document.getElementById('regPhone').value.trim(),
+                phone: cleanedPhone,
                 roll: document.getElementById('regRoll').value.trim(),
                 branch: document.getElementById('regBranch').value.trim(),
                 role: document.getElementById('regRole').value,
                 password: document.getElementById('regPassword').value
             };
 
-            const res = Store.registerUser(userData);
+            const res = await Auth.signUp(userData);
+            btn.disabled = false;
+            btn.innerHTML = 'Create Account &rarr;';
+
             if (!res.success) {
+                showFeedback(res.message, 'error');
                 Store.showToast(res.message, 'error');
                 return;
             }
 
-            Store.showToast(`Account created! Welcome, ${res.user.name}.`, 'success');
+            if (res.needsEmailConfirmation) {
+                showFeedback(res.message, 'success');
+                Store.showToast('Confirmation email sent.', 'success');
+                switchTab('login');
+                document.getElementById('loginEmail').value = userData.email;
+                showFeedback(res.message, 'success');
+                return;
+            }
+
+            Store.showToast(`Account created. Welcome, ${res.user.name}.`, 'success');
+            const dest = redirectTarget || 'index.html';
             setTimeout(() => {
-                window.location.href = 'index.html';
-            }, 900);
+                window.location.href = dest;
+            }, 400);
         }
+
+        async function handleForgotPassword(e) {
+            e.preventDefault();
+            clearFeedback();
+            const btn = document.getElementById('forgotSubmitBtn');
+            btn.disabled = true;
+            btn.textContent = 'Sending link...';
+
+            const email = document.getElementById('forgotEmail').value.trim();
+            const res = await Auth.resetPassword(email);
+
+            btn.disabled = false;
+            btn.textContent = 'Send Reset Link';
+
+            if (!res.success) {
+                showFeedback(res.message, 'error');
+                return;
+            }
+            showFeedback(res.message, 'success');
+        }
+
+        async function handleRecoveryUpdate(e) {
+            e.preventDefault();
+            clearFeedback();
+            const btn = document.getElementById('recoverySubmitBtn');
+            btn.disabled = true;
+            btn.textContent = 'Updating password...';
+
+            const newPass = document.getElementById('recoveryPassword').value;
+            const res = await Auth.updatePassword(newPass);
+
+            btn.disabled = false;
+            btn.textContent = 'Update Password & Continue';
+
+            if (!res.success) {
+                showFeedback(res.message, 'error');
+                return;
+            }
+            Store.showToast('Password updated.', 'success');
+            window.location.href = 'index.html';
+        }
+
+        (async function bootstrapAuthPage() {
+            updateConnectionBanner();
+            const user = await Auth.init();
+
+            if (Auth.isRecoveryMode()) {
+                switchTab('recovery');
+                return;
+            }
+
+            if (user) {
+                const dest = redirectTarget || (user.role === 'admin' ? 'approveeventadminpage.html' : 'index.html');
+                window.location.replace(dest);
+            }
+        })();
     </script>
 </body>
 </html>

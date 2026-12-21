@@ -7,52 +7,52 @@
     <link rel="stylesheet" href="css/styles.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <style>
         .admin-stats-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 20px;
-            margin-bottom: 32px;
+            gap: 18px;
+            margin-bottom: 28px;
         }
 
         .stat-card {
             background: #ffffff;
             border-radius: var(--radius-lg);
             border: 1px solid var(--border-color);
-            padding: 24px;
-            box-shadow: var(--shadow-sm);
+            padding: 20px;
+            box-shadow: var(--shadow-xs);
             display: flex;
             align-items: center;
-            gap: 16px;
+            gap: 14px;
         }
 
         .stat-icon {
-            width: 52px;
-            height: 52px;
+            width: 46px;
+            height: 46px;
             border-radius: var(--radius-md);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 24px;
+            flex-shrink: 0;
         }
 
         .stat-icon.blue { background: #eff6ff; color: #2563eb; }
         .stat-icon.amber { background: #fffbeb; color: #d97706; }
         .stat-icon.green { background: #ecfdf5; color: #059669; }
-        .stat-icon.purple { background: #f5f3ff; color: #7c3aed; }
+        .stat-icon.slate { background: #f1f5f9; color: #334155; }
 
         .stat-val {
-            font-size: 1.8rem;
+            font-size: 1.65rem;
             font-weight: 800;
             line-height: 1.1;
             color: var(--text-main);
         }
 
         .stat-label {
-            font-size: 0.82rem;
+            font-size: 0.8rem;
             color: var(--text-muted);
-            margin-top: 4px;
+            margin-top: 3px;
             font-weight: 500;
         }
 
@@ -60,11 +60,13 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin: 32px 0 16px;
+            margin: 28px 0 14px;
+            flex-wrap: wrap;
+            gap: 12px;
         }
 
         .section-header h2 {
-            font-size: 1.25rem;
+            font-size: 1.15rem;
             font-weight: 700;
             color: var(--text-main);
         }
@@ -75,14 +77,13 @@
             background: #ffffff;
             border-radius: var(--radius-lg);
             overflow: hidden;
-            box-shadow: var(--shadow-sm);
             border: 1px solid var(--border-color);
         }
 
         .admin-table th, .admin-table td {
-            padding: 14px 18px;
+            padding: 13px 16px;
             text-align: left;
-            font-size: 0.9rem;
+            font-size: 0.88rem;
             border-bottom: 1px solid var(--border-color);
         }
 
@@ -91,7 +92,7 @@
             color: var(--text-muted);
             font-weight: 600;
             text-transform: uppercase;
-            font-size: 0.75rem;
+            font-size: 0.74rem;
             letter-spacing: 0.05em;
         }
 
@@ -100,64 +101,63 @@
         }
     </style>
 </head>
-<body>
-    <!-- Shared Sidebar -->
+<body class="cc-auth-checking">
     <aside class="sidebar" id="sidebarElement"></aside>
 
     <div class="main-wrapper">
-        <!-- Top Bar -->
         <header class="top-bar">
             <div style="display: flex; align-items: center; gap: 14px;">
-                <button class="mobile-nav-toggle" id="mobileMenuBtn" aria-label="Toggle navigation">☰</button>
+                <button class="mobile-nav-toggle" id="mobileMenuBtn" aria-label="Toggle navigation"></button>
                 <div class="page-headline">
-                    <h1>Campus Admin Control Center</h1>
-                    <p>Review event pitches, manage live catalogs, and track attendee rosters</p>
+                    <h1>Admin Control Center</h1>
+                    <p>Review event pitches, manage published events, and inspect attendee rosters</p>
                 </div>
             </div>
             <div class="top-bar-actions">
                 <div id="notifWidgetSlot"></div>
-                <a href="checkin.html" class="btn btn-secondary btn-sm" title="Launch gate pass scanner">
-                    📲 Gate Scanner
-                </a>
-                <button onclick="resetDataWithConfirm()" class="btn btn-secondary btn-sm" title="Restore default sample events">
-                    🔄 Reset Sample Data
-                </button>
-                <a href="index.html" class="btn btn-primary btn-sm">
-                    View Student Portal →
-                </a>
+                <a href="checkin.html" class="btn btn-secondary btn-sm">Gate Scanner</a>
+                <button onclick="resetDataWithConfirm()" class="btn btn-secondary btn-sm">Reset Sample Data</button>
+                <a href="index.html" class="btn btn-primary btn-sm">Student Portal &rarr;</a>
             </div>
         </header>
 
-        <!-- Main Content -->
         <main class="content-container">
-            <!-- Stats Overview -->
+            <div id="adminAccessGuard" style="display: none; max-width: 560px; margin: 40px auto; background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-xl); padding: 28px; text-align: center; box-shadow: var(--shadow-sm);">
+                <h2 style="font-size: 1.25rem; font-weight: 800; color: var(--text-main); margin-bottom: 8px;">Administrator Access Required</h2>
+                <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 20px;">
+                    You are signed in without Administrator privileges. Sign in with an Administrator account (<code>app_metadata.role = "admin"</code>) to approve, reject, or unpublish campus events.
+                </p>
+                <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                    <button type="button" onclick="Store.logout()" class="btn btn-primary btn-sm">Sign Out &amp; Switch Account</button>
+                    <a href="index.html" class="btn btn-secondary btn-sm">Back to Catalog</a>
+                </div>
+            </div>
+
+            <div id="adminDashboardContent">
             <section class="admin-stats-grid">
                 <div class="stat-card">
-                    <div class="stat-icon blue">🎪</div>
+                    <div class="stat-icon blue" id="iconApproved"></div>
                     <div>
                         <div class="stat-val" id="statApproved">0</div>
-                        <div class="stat-label">Active Approved Events</div>
+                        <div class="stat-label">Active Events</div>
                     </div>
                 </div>
-
                 <div class="stat-card">
-                    <div class="stat-icon amber">⏳</div>
+                    <div class="stat-icon amber" id="iconPending"></div>
                     <div>
                         <div class="stat-val" id="statPending">0</div>
-                        <div class="stat-label">Pitches Pending Review</div>
+                        <div class="stat-label">Pending Review</div>
                     </div>
                 </div>
-
                 <div class="stat-card">
-                    <div class="stat-icon green">🎟️</div>
+                    <div class="stat-icon green" id="iconBookings"></div>
                     <div>
                         <div class="stat-val" id="statBookings">0</div>
-                        <div class="stat-label">Total Student Bookings</div>
+                        <div class="stat-label">Confirmed Bookings</div>
                     </div>
                 </div>
-
                 <div class="stat-card">
-                    <div class="stat-icon purple">🎓</div>
+                    <div class="stat-icon slate" id="iconStudents"></div>
                     <div>
                         <div class="stat-val" id="statStudents">2</div>
                         <div class="stat-label">Registered Accounts</div>
@@ -165,29 +165,27 @@
                 </div>
             </section>
 
-            <!-- Pending Pitches Section -->
             <div class="section-header">
-                <h2>⏳ Pending Event Pitches (<span id="pendingBadge">0</span>)</h2>
-                <div style="font-size: 0.85rem; color: var(--text-muted);">
-                    Approve or reject proposals submitted by campus societies
+                <h2>Pending Event Pitches (<span id="pendingBadge">0</span>)</h2>
+                <div style="font-size: 0.84rem; color: var(--text-muted);">
+                    Approve or reject proposals submitted by student clubs
                 </div>
             </div>
 
             <div class="events-grid" id="pendingGrid"></div>
 
-            <div id="noPendingMessage" style="display: none; text-align: center; padding: 40px; background: #fff; border-radius: var(--radius-lg); border: 1px dashed var(--border-color); margin-bottom: 32px;">
-                <div style="font-size: 2.2rem; margin-bottom: 8px;">✅</div>
-                <h4 style="font-size: 1.1rem; font-weight: 700;">All caught up!</h4>
-                <p style="color: var(--text-muted); font-size: 0.88rem;">No pending pitches awaiting review right now.</p>
+            <div id="noPendingMessage" style="display: none; text-align: center; padding: 36px; background: #fff; border-radius: var(--radius-lg); border: 1px dashed var(--border-strong); margin-bottom: 28px;">
+                <h4 style="font-size: 1.05rem; font-weight: 700;">Queue Clear</h4>
+                <p style="color: var(--text-muted); font-size: 0.86rem;">No pending pitches awaiting review.</p>
             </div>
 
-            <!-- Approved Events Directory Section -->
-            <div class="section-header" style="margin-top: 48px;">
-                <h2>🎪 Live Approved Events Catalog (<span id="approvedBadge">0</span>)</h2>
-                <input type="text" id="filterApprovedInput" placeholder="Filter active events..." class="form-control" style="width: 280px; padding: 8px 12px; font-size: 0.85rem;">
+            <div class="section-header" style="margin-top: 40px;">
+                <h2>Published Events Catalog (<span id="approvedBadge">0</span>)</h2>
+                <input type="text" id="filterApprovedInput" placeholder="Filter active events..." class="form-control" style="width: 100%; max-width: 260px; padding: 8px 12px; font-size: 0.84rem;">
             </div>
 
             <div class="events-grid" id="approvedGrid"></div>
+            </div>
         </main>
     </div>
 
@@ -201,30 +199,29 @@
             <div class="modal-body">
                 <div style="margin-bottom: 16px;">
                     <span class="badge badge-warning" id="modalPitchCategory">Category</span>
-                    <h3 style="font-size: 1.35rem; font-weight: 800; margin-top: 6px;" id="modalPitchTitle">Event Title</h3>
-                    <p style="color: #475569; font-size: 0.92rem; margin-top: 8px; line-height: 1.5;" id="modalPitchDesc"></p>
+                    <h3 style="font-size: 1.25rem; font-weight: 800; margin-top: 6px;" id="modalPitchTitle">Event Title</h3>
+                    <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 6px; line-height: 1.5;" id="modalPitchDesc"></p>
                 </div>
 
-                <div style="background: #f8fafc; padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border-color); display: grid; grid-template-columns: 1fr 1fr; gap: 14px; font-size: 0.88rem;">
-                    <div>📅 <strong>Dates:</strong> <span id="modalPitchDates">--</span></div>
-                    <div>⏰ <strong>Time:</strong> <span id="modalPitchTime">--</span></div>
-                    <div>📍 <strong>Venue:</strong> <span id="modalPitchVenue">--</span></div>
-                    <div>👥 <strong>Format:</strong> <span id="modalPitchType">--</span></div>
-                    <div>🎯 <strong>Capacity:</strong> <span id="modalPitchCapacity">--</span></div>
-                    <div>🏛️ <strong>Organizer:</strong> <span id="modalPitchOrganizer">--</span></div>
-                    <div style="grid-column: span 2;">📞 <strong>Contact:</strong> <span id="modalPitchContact">--</span></div>
+                <div style="background: #f8fafc; padding: 15px; border-radius: var(--radius-md); border: 1px solid var(--border-color); display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; font-size: 0.85rem;">
+                    <div><strong>Dates:</strong> <span id="modalPitchDates">--</span></div>
+                    <div><strong>Time:</strong> <span id="modalPitchTime">--</span></div>
+                    <div><strong>Venue:</strong> <span id="modalPitchVenue">--</span></div>
+                    <div><strong>Format:</strong> <span id="modalPitchType">--</span></div>
+                    <div><strong>Capacity:</strong> <span id="modalPitchCapacity">--</span></div>
+                    <div><strong>Organizer:</strong> <span id="modalPitchOrganizer">--</span></div>
+                    <div style="grid-column: 1 / -1;"><strong>Contact:</strong> <span id="modalPitchContact">--</span></div>
                 </div>
 
-                <div style="margin-top: 20px;">
-                    <label for="rejectReason" style="font-size: 0.85rem; font-weight: 600; color: #475569;">Optional Feedback / Reason (if rejecting):</label>
-                    <input type="text" id="rejectReason" class="form-control" placeholder="e.g. Venue is booked for another exam on this date." style="margin-top: 6px;">
+                <div style="margin-top: 18px;">
+                    <label for="rejectReason" style="font-size: 0.84rem; font-weight: 600; color: var(--text-secondary);">Feedback (required if rejecting):</label>
+                    <input type="text" id="rejectReason" class="form-control" placeholder="e.g. Venue is reserved on that date." style="margin-top: 6px;">
                 </div>
             </div>
-
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" onclick="closeReviewModal()">Cancel</button>
-                <button type="button" class="btn btn-danger" id="btnRejectPitch">Reject Pitch</button>
-                <button type="button" class="btn btn-success" id="btnApprovePitch">✅ Approve & Publish</button>
+                <button type="button" class="btn btn-danger" id="btnRejectPitch">Reject</button>
+                <button type="button" class="btn btn-success" id="btnApprovePitch">Approve &amp; Publish</button>
             </div>
         </div>
     </div>
@@ -233,13 +230,13 @@
     <div class="modal-overlay" id="attendeesModal">
         <div class="modal-card" style="max-width: 750px;">
             <div class="modal-header">
-                <h3>👥 Registered Attendees Roster</h3>
+                <h3>Registered Attendees Roster</h3>
                 <span class="modal-close-btn" onclick="closeAttendeesModal()">&times;</span>
             </div>
             <div class="modal-body">
-                <div style="margin-bottom: 16px;">
-                    <h4 style="font-size: 1.15rem; font-weight: 700;" id="rosterEventTitle">Event Title</h4>
-                    <p style="color: var(--text-muted); font-size: 0.85rem;" id="rosterEventMeta"></p>
+                <div style="margin-bottom: 14px;">
+                    <h4 style="font-size: 1.1rem; font-weight: 700;" id="rosterEventTitle">Event Title</h4>
+                    <p style="color: var(--text-muted); font-size: 0.84rem;" id="rosterEventMeta"></p>
                 </div>
 
                 <div style="overflow-x: auto;">
@@ -249,7 +246,7 @@
                                 <th>Ticket ID</th>
                                 <th>Attendee</th>
                                 <th>Student Roll</th>
-                                <th>Contact Email</th>
+                                <th>Email</th>
                                 <th>Type</th>
                             </tr>
                         </thead>
@@ -257,7 +254,7 @@
                     </table>
                 </div>
 
-                <div id="noAttendeesMsg" style="display: none; text-align: center; padding: 30px; color: var(--text-muted);">
+                <div id="noAttendeesMsg" style="display: none; text-align: center; padding: 28px; color: var(--text-muted);">
                     No students have registered for this event yet.
                 </div>
             </div>
@@ -267,25 +264,38 @@
         </div>
     </div>
 
-    <!-- Scripts -->
+    <div id="campusBotSlot"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-config.js"></script>
     <script src="js/store.js"></script>
+    <script src="js/auth.js"></script>
     <script>
         document.getElementById('sidebarElement').innerHTML = Store.renderSidebar('admin');
         document.getElementById('notifWidgetSlot').innerHTML = Store.renderTopBarNotificationWidget();
+        document.getElementById('campusBotSlot').innerHTML = Store.renderCampusBotFloating();
+
+        document.getElementById('iconApproved').innerHTML = Store.icon('compass');
+        document.getElementById('iconPending').innerHTML = Store.icon('clock');
+        document.getElementById('iconBookings').innerHTML = Store.icon('ticket');
+        document.getElementById('iconStudents').innerHTML = Store.icon('users');
 
         const mobileBtn = document.getElementById('mobileMenuBtn');
         const sidebar = document.getElementById('sidebarElement');
         if (mobileBtn) {
-            mobileBtn.addEventListener('click', () => {
-                sidebar.classList.toggle('open');
-            });
+            mobileBtn.innerHTML = Store.icon('menu', 'cc-icon-lg');
+            mobileBtn.addEventListener('click', () => sidebar.classList.toggle('open'));
         }
+
+        let currentUser = null;
+        let isAdminUser = false;
 
         let pendingEvents = Store.getPendingEvents();
         let approvedEvents = Store.getApprovedEvents();
         let activePitchIndex = null;
 
         function refreshAdminDashboard() {
+            if (!isAdminUser) return;
             pendingEvents = Store.getPendingEvents();
             approvedEvents = Store.getApprovedEvents();
             const bookings = Store.getBookings();
@@ -293,13 +303,14 @@
             document.getElementById('statApproved').textContent = approvedEvents.length;
             document.getElementById('statPending').textContent = pendingEvents.length;
             document.getElementById('statBookings').textContent = bookings.length;
-            document.getElementById('statStudents').textContent = (JSON.parse(localStorage.getItem('cc_users')) || []).length;
+            document.getElementById('statStudents').textContent = Store.getUsers().length;
 
             document.getElementById('pendingBadge').textContent = pendingEvents.length;
             document.getElementById('approvedBadge').textContent = approvedEvents.length;
 
             renderPendingCards();
             renderApprovedCards();
+            document.getElementById('sidebarElement').innerHTML = Store.renderSidebar('admin');
         }
 
         function renderPendingCards() {
@@ -315,41 +326,42 @@
 
             pendingEvents.forEach((evt, idx) => {
                 const card = document.createElement('div');
-                card.className = 'event-card';
+                card.className = 'event-card tilt-3d';
                 card.innerHTML = `
                     <div class="card-header-visual ${evt.category || 'tech'}">
-                        <span class="card-category-tag">${evt.category || 'Pitch'}</span>
-                        <span class="badge badge-warning">⏳ Awaiting Review</span>
+                        <span class="card-category-tag">${Store.escapeHtml(evt.category || 'Pitch')}</span>
+                        <span class="badge badge-warning">Pending Review</span>
                     </div>
 
                     <div class="card-body">
-                        <h3 class="card-title">${evt.title}</h3>
-                        <p class="card-desc">${evt.description}</p>
+                        <h3 class="card-title">${Store.escapeHtml(evt.title)}</h3>
+                        <p class="card-desc">${Store.escapeHtml(evt.description)}</p>
 
                         <div class="card-meta-list">
                             <div class="card-meta-item">
-                                <span class="icon">📅</span>
-                                <span>${evt.startDate} to ${evt.endDate}</span>
+                                <span class="icon">${Store.icon('calendar', 'cc-icon-sm')}</span>
+                                <span>${Store.escapeHtml(evt.startDate)} to ${Store.escapeHtml(evt.endDate)}</span>
                             </div>
                             <div class="card-meta-item">
-                                <span class="icon">📍</span>
-                                <span>${evt.venue || 'Venue TBD'}</span>
+                                <span class="icon">${Store.icon('pin', 'cc-icon-sm')}</span>
+                                <span>${Store.escapeHtml(evt.venue || 'Venue TBD')}</span>
                             </div>
                             <div class="card-meta-item">
-                                <span class="icon">🏛️</span>
-                                <span>By: <strong>${evt.organizer}</strong></span>
+                                <span class="icon">${Store.icon('building', 'cc-icon-sm')}</span>
+                                <span><strong>${Store.escapeHtml(evt.organizer)}</strong></span>
                             </div>
                         </div>
 
                         <div class="card-footer">
                             <button onclick="openReviewModal(${idx})" class="btn btn-primary btn-sm btn-block">
-                                🔍 Inspect & Decide
+                                Inspect &amp; Decide
                             </button>
                         </div>
                     </div>
                 `;
                 grid.appendChild(card);
             });
+            Store.bind3DTilt('.tilt-3d');
         }
 
         function renderApprovedCards() {
@@ -357,53 +369,54 @@
             const filterVal = document.getElementById('filterApprovedInput').value.toLowerCase();
             grid.innerHTML = '';
 
-            const filtered = approvedEvents.filter(e => 
-                !filterVal || 
+            const filtered = approvedEvents.filter(e =>
+                !filterVal ||
                 (e.title && e.title.toLowerCase().includes(filterVal)) ||
                 (e.organizer && e.organizer.toLowerCase().includes(filterVal))
             );
 
-            filtered.forEach((evt, idx) => {
+            filtered.forEach(evt => {
                 const realIndex = approvedEvents.indexOf(evt);
                 const card = document.createElement('div');
-                card.className = 'event-card';
+                card.className = 'event-card tilt-3d';
                 card.innerHTML = `
                     <div class="card-header-visual ${evt.category || 'tech'}">
-                        <span class="card-category-tag">${evt.category || 'Event'}</span>
-                        <span class="badge badge-success">✅ Published</span>
+                        <span class="card-category-tag">${Store.escapeHtml(evt.category || 'Event')}</span>
+                        <span class="badge badge-success">Published</span>
                     </div>
 
                     <div class="card-body">
-                        <h3 class="card-title">${evt.title}</h3>
-                        <p class="card-desc">${evt.description}</p>
+                        <h3 class="card-title">${Store.escapeHtml(evt.title)}</h3>
+                        <p class="card-desc">${Store.escapeHtml(evt.description)}</p>
 
                         <div class="card-meta-list">
                             <div class="card-meta-item">
-                                <span class="icon">📅</span>
-                                <span>${evt.startDate} | ⏰ ${evt.time || 'TBD'}</span>
+                                <span class="icon">${Store.icon('calendar', 'cc-icon-sm')}</span>
+                                <span>${Store.escapeHtml(evt.startDate)} &middot; ${Store.escapeHtml(evt.time || 'TBD')}</span>
                             </div>
                             <div class="card-meta-item">
-                                <span class="icon">📍</span>
-                                <span>${evt.venue || 'Campus'}</span>
+                                <span class="icon">${Store.icon('pin', 'cc-icon-sm')}</span>
+                                <span>${Store.escapeHtml(evt.venue || 'Campus')}</span>
                             </div>
                             <div class="card-meta-item">
-                                <span class="icon">🎟️</span>
+                                <span class="icon">${Store.icon('ticket', 'cc-icon-sm')}</span>
                                 <span>${evt.spots} / ${evt.capacity} spots remaining</span>
                             </div>
                         </div>
 
                         <div class="card-footer" style="flex-direction: column; gap: 8px;">
-                            <button onclick="openAttendeesModal('${evt.title.replace(/'/g, "\\'")}')" class="btn btn-secondary btn-sm btn-block">
-                                📋 View Attendee Roster
+                            <button onclick="openAttendeesModal(${realIndex})" class="btn btn-secondary btn-sm btn-block">
+                                View Attendee Roster
                             </button>
-                            <button onclick="handleDeleteApproved(${realIndex}, '${evt.title.replace(/'/g, "\\'")}')" class="btn btn-danger btn-sm btn-block">
-                                🗑️ Unpublish Event
+                            <button onclick="handleDeleteApproved(${realIndex})" class="btn btn-danger btn-sm btn-block">
+                                Unpublish Event
                             </button>
                         </div>
                     </div>
                 `;
                 grid.appendChild(card);
             });
+            Store.bind3DTilt('.tilt-3d');
         }
 
         document.getElementById('filterApprovedInput').addEventListener('input', renderApprovedCards);
@@ -412,7 +425,7 @@
             activePitchIndex = idx;
             const evt = pendingEvents[idx];
 
-            document.getElementById('modalPitchCategory').textContent = evt.category || 'General';
+            document.getElementById('modalPitchCategory').textContent = (evt.category || 'General').toUpperCase();
             document.getElementById('modalPitchTitle').textContent = evt.title;
             document.getElementById('modalPitchDesc').textContent = evt.description;
             document.getElementById('modalPitchDates').textContent = `${evt.startDate} to ${evt.endDate}`;
@@ -421,13 +434,15 @@
             document.getElementById('modalPitchType').textContent = `${evt.eventType} (${evt.groupRange || 'Solo'})`;
             document.getElementById('modalPitchCapacity').textContent = `${evt.capacity} Attendees`;
             document.getElementById('modalPitchOrganizer').textContent = evt.organizer;
-            document.getElementById('modalPitchContact').textContent = `${evt.contact} | 📞 ${evt.phone}`;
+            document.getElementById('modalPitchContact').textContent = `${evt.contact} | ${evt.phone}`;
             document.getElementById('rejectReason').value = '';
 
-            document.getElementById('btnApprovePitch').onclick = () => {
+            document.getElementById('btnApprovePitch').onclick = (e) => {
+                const rect = e.target.getBoundingClientRect();
+                Store.burstParticles(rect.left + rect.width / 2, rect.top);
                 Store.approveEvent(activePitchIndex);
                 closeReviewModal();
-                Store.showToast(`"${evt.title}" has been approved and published to live catalog!`, 'success');
+                Store.showToast(`"${evt.title}" approved and published.`, 'success');
                 refreshAdminDashboard();
             };
 
@@ -435,7 +450,7 @@
                 const reason = document.getElementById('rejectReason').value.trim() || 'Not approved by events committee.';
                 Store.rejectEvent(activePitchIndex, reason);
                 closeReviewModal();
-                Store.showToast(`Pitch rejected with feedback sent to organizer.`, 'info');
+                Store.showToast('Pitch rejected with feedback.', 'info');
                 refreshAdminDashboard();
             };
 
@@ -446,12 +461,15 @@
             document.getElementById('pitchReviewModal').classList.remove('active');
         }
 
-        function openAttendeesModal(eventTitle) {
+        function openAttendeesModal(eventIdx) {
+            const evt = approvedEvents[eventIdx];
+            if (!evt) return;
+            const eventTitle = evt.title;
             const allBookings = Store.getBookings();
             const matched = allBookings.filter(b => b.eventTitle === eventTitle);
 
             document.getElementById('rosterEventTitle').textContent = eventTitle;
-            document.getElementById('rosterEventMeta').textContent = `Total Confirmed Registrations: ${matched.length}`;
+            document.getElementById('rosterEventMeta').textContent = `Confirmed Registrations: ${matched.length}`;
 
             const tbody = document.getElementById('rosterTableBody');
             const noMsg = document.getElementById('noAttendeesMsg');
@@ -465,11 +483,11 @@
                 noMsg.style.display = 'none';
                 tbody.innerHTML = matched.map(b => `
                     <tr>
-                        <td style="font-family: monospace; font-weight: 700; color: var(--primary);">${b.id}</td>
-                        <td><strong>${b.attendeeName}</strong></td>
-                        <td>${b.rollNumber || 'N/A'}</td>
-                        <td>${b.attendeeEmail}</td>
-                        <td><span class="badge ${b.bookingType === 'Group' ? 'badge-group' : 'badge-solo'}">${b.bookingType || 'Solo'}</span></td>
+                        <td class="mono" style="font-weight: 700; color: var(--primary);">${Store.escapeHtml(b.id)}</td>
+                        <td><strong>${Store.escapeHtml(b.attendeeName)}</strong></td>
+                        <td class="mono">${Store.escapeHtml(b.rollNumber || 'N/A')}</td>
+                        <td>${Store.escapeHtml(b.attendeeEmail)}</td>
+                        <td><span class="badge ${b.bookingType === 'Group' ? 'badge-group' : 'badge-solo'}">${Store.escapeHtml(b.bookingType || 'Solo')}</span></td>
                     </tr>
                 `).join('');
             }
@@ -481,28 +499,51 @@
             document.getElementById('attendeesModal').classList.remove('active');
         }
 
-        function handleDeleteApproved(idx, title) {
-            if (confirm(`Are you sure you want to unpublish "${title}"? This cannot be undone.`)) {
+        function handleDeleteApproved(idx) {
+            const evt = approvedEvents[idx];
+            if (!evt) return;
+            if (confirm(`Unpublish "${evt.title}"? This removes it from the public catalog.`)) {
                 Store.deleteApprovedEvent(idx);
-                Store.showToast(`Event "${title}" has been removed.`, 'info');
+                Store.showToast(`Event "${evt.title}" removed.`, 'info');
                 refreshAdminDashboard();
             }
         }
 
         function resetDataWithConfirm() {
-            if (confirm("Reset all events, bookings, and users back to the fresh demo dataset?")) {
+            if (confirm('Reset all events, reviews, and accounts back to the default sample dataset?')) {
                 Store.resetAllData();
-                Store.showToast("All sample data reloaded cleanly!", "success");
+                Store.showToast('Sample data restored.', 'success');
                 refreshAdminDashboard();
             }
         }
 
-        refreshAdminDashboard();
+        (async function protectAdminRoute() {
+            const guard = await Auth.guardPage({ requiresAuth: true, requiredRole: 'admin' });
+            if (!guard.allowed) {
+                if (guard.user) {
+                    currentUser = guard.user;
+                    isAdminUser = false;
+                    document.getElementById('sidebarElement').innerHTML = Store.renderSidebar('admin');
+                    document.getElementById('campusBotSlot').innerHTML = Store.renderCampusBotFloating();
+                    document.getElementById('adminAccessGuard').style.display = 'block';
+                    document.getElementById('adminDashboardContent').style.display = 'none';
+                }
+                return;
+            }
+            currentUser = guard.user;
+            isAdminUser = true;
+            document.getElementById('adminAccessGuard').style.display = 'none';
+            document.getElementById('adminDashboardContent').style.display = 'block';
+            refreshAdminDashboard();
+            const totalUsers = await Auth.getRegisteredUsersCount();
+            document.getElementById('statStudents').textContent = totalUsers;
+        })();
 
-        // Render omnipresent CampusBot widget
-        document.getElementById('campusBotSlot').innerHTML = Store.renderCampusBotFloating();
+        Auth.onAuthChange((_event, user) => {
+            if (!user || user.role !== 'admin') {
+                Auth.guardPage({ requiresAuth: true, requiredRole: 'admin' });
+            }
+        });
     </script>
-    <!-- Floating CampusBot AI Concierge -->
-    <div id="campusBotSlot"></div>
 </body>
 </html>

@@ -3,28 +3,28 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CampusConnect - My Bookings & Events</title>
+    <title>CampusConnect - My Passes &amp; Pitches</title>
     <link rel="stylesheet" href="css/styles.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <style>
         .tabs-header {
             display: flex;
-            gap: 12px;
+            gap: 8px;
             border-bottom: 1px solid var(--border-color);
             margin-bottom: 24px;
         }
 
         .tab-btn {
-            padding: 12px 20px;
-            font-size: 0.95rem;
+            padding: 11px 18px;
+            font-size: 0.9rem;
             font-weight: 600;
             color: var(--text-muted);
             border: none;
             background: none;
             cursor: pointer;
-            border-bottom: 3px solid transparent;
+            border-bottom: 2.5px solid transparent;
             transition: var(--transition);
             display: flex;
             align-items: center;
@@ -37,7 +37,7 @@
         }
 
         @media print {
-            .sidebar, .top-bar, .tabs-header, .no-print {
+            .sidebar, .top-bar, .tabs-header, .no-print, .campus-bot-container {
                 display: none !important;
             }
             .main-wrapper {
@@ -54,78 +54,73 @@
         }
     </style>
 </head>
-<body>
-    <!-- Shared Sidebar -->
+<body class="cc-auth-checking">
     <aside class="sidebar" id="sidebarElement"></aside>
 
     <div class="main-wrapper">
-        <!-- Top Bar -->
         <header class="top-bar">
             <div style="display: flex; align-items: center; gap: 14px;">
-                <button class="mobile-nav-toggle" id="mobileMenuBtn" aria-label="Toggle navigation">☰</button>
+                <button class="mobile-nav-toggle" id="mobileMenuBtn" aria-label="Toggle navigation"></button>
                 <div class="page-headline">
-                    <h1>My Events & Passes</h1>
-                    <p>Manage your booked event tickets and check status of pitched events</p>
+                    <h1>My Events &amp; Passes</h1>
+                    <p>Click any pass to flip for gate instructions, print passes, or track event pitches</p>
                 </div>
             </div>
             <div class="top-bar-actions">
                 <div id="notifWidgetSlot"></div>
-                <a href="index.html" class="btn btn-secondary btn-sm">
-                    ← Explore More Events
-                </a>
+                <a href="index.html" class="btn btn-secondary btn-sm">&larr; Explore Events</a>
             </div>
         </header>
 
-        <!-- Main Content -->
         <main class="content-container">
             <div class="tabs-header">
                 <button class="tab-btn active" id="tabBookings" onclick="switchDashboardTab('bookings')">
-                    🎟️ My Digital Tickets (<span id="ticketCountBadge">0</span>)
+                    Digital Passes (<span id="ticketCountBadge">0</span>)
                 </button>
                 <button class="tab-btn" id="tabPitches" onclick="switchDashboardTab('pitches')">
-                    💡 My Pitched Events (<span id="pitchCountBadge">0</span>)
+                    Pitched Events (<span id="pitchCountBadge">0</span>)
                 </button>
             </div>
 
-            <!-- Tab 1: Digital Tickets -->
             <section id="bookingsView">
                 <div id="ticketsList"></div>
-                <div id="noTicketsMessage" style="display: none; text-align: center; padding: 60px 20px; background: #fff; border-radius: var(--radius-lg); border: 1px dashed var(--border-color);">
-                    <div style="font-size: 3rem; margin-bottom: 12px;">🎟️</div>
-                    <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 8px;">No Event Passes Yet</h3>
-                    <p style="color: var(--text-muted); margin-bottom: 20px;">You haven't reserved any event spots yet. Browse active events to get your digital pass!</p>
+                <div id="noTicketsMessage" style="display: none; text-align: center; padding: 56px 20px; background: #fff; border-radius: var(--radius-lg); border: 1px dashed var(--border-strong);">
+                    <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 6px;">No Event Passes Yet</h3>
+                    <p style="color: var(--text-muted); margin-bottom: 18px; font-size: 0.9rem;">Browse active events to reserve your first digital pass.</p>
                     <a href="index.html" class="btn btn-primary btn-sm">Discover Campus Events</a>
                 </div>
             </section>
 
-            <!-- Tab 2: Pitched Events -->
             <section id="pitchesView" style="display: none;">
                 <div id="pitchesList" class="events-grid"></div>
-                <div id="noPitchesMessage" style="display: none; text-align: center; padding: 60px 20px; background: #fff; border-radius: var(--radius-lg); border: 1px dashed var(--border-color);">
-                    <div style="font-size: 3rem; margin-bottom: 12px;">💡</div>
-                    <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 8px;">No Events Pitched Yet</h3>
-                    <p style="color: var(--text-muted); margin-bottom: 20px;">Have an idea for a workshop, tournament, or student meetup? Pitch it to campus admins!</p>
+                <div id="noPitchesMessage" style="display: none; text-align: center; padding: 56px 20px; background: #fff; border-radius: var(--radius-lg); border: 1px dashed var(--border-strong);">
+                    <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 6px;">No Events Pitched Yet</h3>
+                    <p style="color: var(--text-muted); margin-bottom: 18px; font-size: 0.9rem;">Have an idea for a workshop, tournament, or meetup? Submit a proposal for review.</p>
                     <a href="new_event.html" class="btn btn-primary btn-sm">+ Pitch a New Event</a>
                 </div>
             </section>
         </main>
     </div>
 
-    <!-- Scripts -->
+    <div id="campusBotSlot"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-config.js"></script>
     <script src="js/store.js"></script>
+    <script src="js/auth.js"></script>
     <script>
         document.getElementById('sidebarElement').innerHTML = Store.renderSidebar('my-events');
         document.getElementById('notifWidgetSlot').innerHTML = Store.renderTopBarNotificationWidget();
+        document.getElementById('campusBotSlot').innerHTML = Store.renderCampusBotFloating();
 
         const mobileBtn = document.getElementById('mobileMenuBtn');
         const sidebar = document.getElementById('sidebarElement');
         if (mobileBtn) {
-            mobileBtn.addEventListener('click', () => {
-                sidebar.classList.toggle('open');
-            });
+            mobileBtn.innerHTML = Store.icon('menu', 'cc-icon-lg');
+            mobileBtn.addEventListener('click', () => sidebar.classList.toggle('open'));
         }
 
-        const currentUser = Store.getCurrentUser();
+        let currentUser = Store.getCurrentUser();
 
         function switchDashboardTab(tab) {
             const bView = document.getElementById('bookingsView');
@@ -146,6 +141,28 @@
             }
         }
 
+        function buildQrSvg(seed) {
+            let hash = 0;
+            for (let i = 0; i < seed.length; i++) hash = ((hash << 5) - hash) + seed.charCodeAt(i);
+            const cells = [];
+            for (let r = 0; r < 7; r++) {
+                for (let c = 0; c < 7; c++) {
+                    const corner = (r < 2 && c < 2) || (r < 2 && c > 4) || (r > 4 && c < 2);
+                    const bit = corner || (((hash >> ((r * 7 + c) % 24)) & 1) === 1);
+                    if (bit) {
+                        cells.push(`<rect x="${c * 10 + 4}" y="${r * 10 + 4}" width="8" height="8" rx="1.5" fill="#0f172a"/>`);
+                    }
+                }
+            }
+            return `<svg width="78" height="78" viewBox="0 0 78 78" aria-label="Ticket QR">${cells.join('')}</svg>`;
+        }
+
+        function flipTicket(cardEl, e) {
+            if (e && e.target.closest('button, a')) return;
+            const inner = cardEl.querySelector('.flip-3d-inner');
+            if (inner) inner.classList.toggle('is-flipped');
+        }
+
         function renderBookings() {
             const bookings = Store.getUserBookings(currentUser ? currentUser.email : null);
             const list = document.getElementById('ticketsList');
@@ -159,88 +176,116 @@
             }
             emptyMsg.style.display = 'none';
 
-            list.innerHTML = bookings.map(b => `
-                <div class="ticket-card" id="ticket-${b.id}">
-                    <div class="ticket-header">
-                        <div>
-                            <div class="ticket-title">${b.eventTitle}</div>
-                            <div style="font-size: 0.8rem; color: #94a3b8; margin-top: 2px;">Campus Verified Event Pass</div>
-                        </div>
-                        <div class="ticket-badge">
-                            ${b.bookingType === 'Group' ? `👥 Group Pass (${b.groupSize} attendees)` : '👤 Solo Pass'}
-                        </div>
-                    </div>
-
-                    <div class="ticket-body">
-                        <div class="ticket-grid">
-                            <div>
-                                <div class="ticket-field-label">Attendee Name</div>
-                                <div class="ticket-field-val">${b.attendeeName}</div>
-                            </div>
-                            <div>
-                                <div class="ticket-field-label">Student ID / Roll</div>
-                                <div class="ticket-field-val">${b.rollNumber || 'N/A'}</div>
-                            </div>
-                            <div>
-                                <div class="ticket-field-label">Date & Time</div>
-                                <div class="ticket-field-val">📅 ${b.eventDate} | ⏰ ${b.eventTime}</div>
-                            </div>
-                            <div>
-                                <div class="ticket-field-label">Venue Location</div>
-                                <div class="ticket-field-val">📍 ${b.venue}</div>
-                            </div>
-                            <div>
-                                <div class="ticket-field-label">Contact Email</div>
-                                <div class="ticket-field-val">${b.attendeeEmail}</div>
-                            </div>
-                            <div>
-                                <div class="ticket-field-label">Registration Time</div>
-                                <div class="ticket-field-val">${new Date(b.bookedAt).toLocaleDateString()}</div>
-                            </div>
-                        </div>
-
-                        <div class="ticket-qr-side">
-                            <div class="mock-qr-code">
-                                <div class="qr-matrix-sim">
-                                    ■■■ ■ ■■■<br>
-                                    ■   ■   ■<br>
-                                    ■■■ ■■■ ■<br>
-                                    ■ ■   ■ ■<br>
-                                    ■■■ ■■■ ■■■
+            list.innerHTML = bookings.map((b, idx) => `
+                <div class="flip-3d-scene anim-card-in" style="animation-delay: ${idx * 60}ms;" onclick="flipTicket(this, event)">
+                    <div class="flip-3d-inner">
+                        <!-- Front Face -->
+                        <div class="flip-3d-face ticket-card">
+                            <div class="ticket-header">
+                                <div>
+                                    <div class="ticket-title">${Store.escapeHtml(b.eventTitle)}</div>
+                                    <div style="font-size: 0.76rem; color: #94a3b8; margin-top: 2px;">Verified Campus Pass &middot; Click card to flip</div>
+                                </div>
+                                <div class="ticket-badge">
+                                    ${b.bookingType === 'Group' ? `Group Pass (${b.groupSize} members)` : 'Solo Pass'}
                                 </div>
                             </div>
-                            <div class="ticket-id-tag">${b.id}</div>
-                            <div style="font-size: 0.68rem; color: var(--text-light); text-align: center; margin-top: 4px;">
-                                Scan at Gate Check-in
+
+                            <div class="ticket-body">
+                                <div class="ticket-grid">
+                                    <div>
+                                        <div class="ticket-field-label">Attendee Name</div>
+                                        <div class="ticket-field-val">${Store.escapeHtml(b.attendeeName)}</div>
+                                    </div>
+                                    <div>
+                                        <div class="ticket-field-label">Student ID / Roll</div>
+                                        <div class="ticket-field-val mono">${Store.escapeHtml(b.rollNumber || 'N/A')}</div>
+                                    </div>
+                                    <div>
+                                        <div class="ticket-field-label">Date &amp; Time</div>
+                                        <div class="ticket-field-val">${Store.escapeHtml(b.eventDate)} &middot; ${Store.escapeHtml(b.eventTime)}</div>
+                                    </div>
+                                    <div>
+                                        <div class="ticket-field-label">Venue</div>
+                                        <div class="ticket-field-val">${Store.escapeHtml(b.venue)}</div>
+                                    </div>
+                                    <div>
+                                        <div class="ticket-field-label">Contact Email</div>
+                                        <div class="ticket-field-val">${Store.escapeHtml(b.attendeeEmail)}</div>
+                                    </div>
+                                    <div>
+                                        <div class="ticket-field-label">Issued On</div>
+                                        <div class="ticket-field-val">${new Date(b.bookedAt).toLocaleDateString()}</div>
+                                    </div>
+                                </div>
+
+                                <div class="ticket-qr-side">
+                                    <div class="mock-qr-code">
+                                        ${buildQrSvg(b.id)}
+                                    </div>
+                                    <div class="ticket-id-tag">${Store.escapeHtml(b.id)}</div>
+                                    <div style="font-size: 0.68rem; color: var(--text-muted); text-align: center; margin-top: 4px;">
+                                        Scan at Gate Check-in
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="ticket-footer no-print">
+                                <span style="font-size: 0.8rem; color: var(--text-muted); display: inline-flex; align-items: center; gap: 6px;">
+                                    <span style="width: 7px; height: 7px; border-radius: 50%; background: var(--success);"></span>
+                                    Confirmed &amp; Active
+                                </span>
+                                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                                    <button type="button" onclick="flipTicket(this.closest('.flip-3d-scene'))" class="btn btn-secondary btn-sm">
+                                        ${Store.icon('rotate', 'cc-icon-sm')} Flip Pass
+                                    </button>
+                                    <a href="profile.html" class="btn btn-secondary btn-sm">
+                                        ${Store.icon('award', 'cc-icon-sm')} Certificate
+                                    </a>
+                                    <button type="button" onclick="window.print()" class="btn btn-secondary btn-sm">
+                                        ${Store.icon('printer', 'cc-icon-sm')} Print
+                                    </button>
+                                    <button type="button" onclick="handleCancelBooking('${Store.escapeHtml(b.id)}')" class="btn btn-danger btn-sm">
+                                        Cancel Pass
+                                    </button>
+                                </div>
                             </div>
                         </div>
-                    </div>
 
-                    <div class="ticket-footer no-print">
-                        <span style="font-size: 0.82rem; color: var(--text-muted);">
-                            Status: <strong style="color: var(--success);">● Confirmed & Active</strong>
-                        </span>
-                        <div style="display: flex; gap: 8px;">
-                            <a href="profile.html" class="btn btn-secondary btn-sm" title="View Certificate">
-                                📜 Certificate
-                            </a>
-                            <button onclick="window.print()" class="btn btn-secondary btn-sm">
-                                🖨️ Print Pass
-                            </button>
-                            <button onclick="handleCancelBooking('${b.id}', '${b.eventTitle}')" class="btn btn-danger btn-sm">
-                                Cancel Pass
-                            </button>
+                        <!-- Back Face (3D Flip) -->
+                        <div class="flip-3d-face flip-3d-back ticket-card" style="display: flex; flex-direction: column; justify-content: space-between; background: #0f172a; color: #f8fafc;">
+                            <div style="padding: 22px 26px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                                    <span style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: #94a3b8; font-weight: 700;">Gate Entry Checklist &amp; Verification</span>
+                                    <span class="mono" style="font-size: 0.82rem; color: #60a5fa; font-weight: 700;">${Store.escapeHtml(b.id)}</span>
+                                </div>
+                                <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 12px;">${Store.escapeHtml(b.eventTitle)}</h3>
+                                <ul style="margin-left: 18px; font-size: 0.84rem; color: #cbd5e1; line-height: 1.8;">
+                                    <li>Arrive 15 minutes before <strong>${Store.escapeHtml(b.eventTime)}</strong> at <strong>${Store.escapeHtml(b.venue)}</strong>.</li>
+                                    <li>Present this QR code or pass ID <span class="mono">${Store.escapeHtml(b.id)}</span> at the Gate Scanner desk.</li>
+                                    <li>Carry your university student ID (${Store.escapeHtml(b.rollNumber || 'N/A')}) for verification.</li>
+                                </ul>
+                            </div>
+                            <div style="padding: 14px 26px; border-top: 1px solid rgba(255,255,255,0.1); display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; color: #94a3b8;">
+                                <span>Click anywhere on card to flip back</span>
+                                ${currentUser && currentUser.role === 'admin'
+                                    ? `<a href="checkin.html" class="btn btn-primary btn-sm">Open Gate Scanner</a>`
+                                    : `<span style="color: #60a5fa; font-weight: 600;">Show Pass ID at Entry Gate</span>`
+                                }
+                            </div>
                         </div>
                     </div>
                 </div>
             `).join('');
         }
 
-        function handleCancelBooking(ticketId, eventTitle) {
-            if (confirm(`Are you sure you want to cancel your pass for "${eventTitle}"? Your spot will be released.`)) {
+        function handleCancelBooking(ticketId) {
+            const booking = Store.getBookings().find(b => b.id === ticketId);
+            const title = booking ? booking.eventTitle : ticketId;
+            if (confirm(`Cancel your pass for "${title}"? Your spot will be returned to the public quota.`)) {
                 const res = Store.cancelBooking(ticketId);
                 if (res.success) {
-                    Store.showToast('Pass canceled and spot returned.', 'success');
+                    Store.showToast('Pass canceled and spot released.', 'success');
                     renderBookings();
                 } else {
                     Store.showToast(res.message, 'error');
@@ -252,12 +297,18 @@
             const userEmail = currentUser ? currentUser.email.toLowerCase() : '';
             const pendingEvents = Store.getPendingEvents();
             const approvedEvents = Store.getApprovedEvents();
-            const rejectedEvents = JSON.parse(localStorage.getItem('cc_rejectedEvents')) || [];
+            const rejectedEvents = Store.getRejectedEvents();
 
             const userPitches = [
-                ...pendingEvents.map(e => ({ ...e, displayStatus: 'pending' })),
-                ...approvedEvents.filter(e => e.creatorEmail && e.creatorEmail.toLowerCase() === userEmail).map(e => ({ ...e, displayStatus: 'approved' })),
-                ...rejectedEvents.filter(e => e.creatorEmail && e.creatorEmail.toLowerCase() === userEmail).map(e => ({ ...e, displayStatus: 'rejected' }))
+                ...pendingEvents
+                    .filter(e => !e.creatorEmail || e.creatorEmail.toLowerCase() === userEmail || !userEmail)
+                    .map(e => ({ ...e, displayStatus: 'pending' })),
+                ...approvedEvents
+                    .filter(e => e.creatorEmail && e.creatorEmail.toLowerCase() === userEmail)
+                    .map(e => ({ ...e, displayStatus: 'approved' })),
+                ...rejectedEvents
+                    .filter(e => e.creatorEmail && e.creatorEmail.toLowerCase() === userEmail)
+                    .map(e => ({ ...e, displayStatus: 'rejected' }))
             ];
 
             const list = document.getElementById('pitchesList');
@@ -272,58 +323,66 @@
             emptyMsg.style.display = 'none';
 
             list.innerHTML = userPitches.map(e => `
-                <div class="event-card">
+                <div class="event-card tilt-3d">
                     <div class="card-header-visual ${e.category || 'tech'}">
-                        <span class="card-category-tag">${e.category || 'Pitch'}</span>
+                        <span class="card-category-tag">${Store.escapeHtml(e.category || 'Pitch')}</span>
                         <span class="badge ${e.displayStatus === 'approved' ? 'badge-success' : e.displayStatus === 'rejected' ? 'badge-danger' : 'badge-warning'}">
-                            ${e.displayStatus === 'approved' ? '✅ Approved' : e.displayStatus === 'rejected' ? '❌ Rejected' : '⏳ Pending Review'}
+                            ${e.displayStatus === 'approved' ? 'Approved' : e.displayStatus === 'rejected' ? 'Rejected' : 'Pending Review'}
                         </span>
                     </div>
 
                     <div class="card-body">
-                        <h3 class="card-title">${e.title}</h3>
-                        <p class="card-desc">${e.description}</p>
+                        <h3 class="card-title">${Store.escapeHtml(e.title)}</h3>
+                        <p class="card-desc">${Store.escapeHtml(e.description)}</p>
 
                         <div class="card-meta-list">
                             <div class="card-meta-item">
-                                <span class="icon">📅</span>
-                                <span>${e.startDate} to ${e.endDate}</span>
+                                <span class="icon">${Store.icon('calendar', 'cc-icon-sm')}</span>
+                                <span>${Store.escapeHtml(e.startDate)} to ${Store.escapeHtml(e.endDate)}</span>
                             </div>
                             <div class="card-meta-item">
-                                <span class="icon">📍</span>
-                                <span>${e.venue || 'Campus Venue'}</span>
+                                <span class="icon">${Store.icon('pin', 'cc-icon-sm')}</span>
+                                <span>${Store.escapeHtml(e.venue || 'Campus Venue')}</span>
                             </div>
                             <div class="card-meta-item">
-                                <span class="icon">👥</span>
-                                <span>Format: ${e.eventType} (Cap: ${e.capacity})</span>
+                                <span class="icon">${Store.icon('users', 'cc-icon-sm')}</span>
+                                <span>Format: ${Store.escapeHtml(e.eventType)} (Cap: ${e.capacity})</span>
                             </div>
                             ${e.rejectionReason ? `
-                                <div style="margin-top: 6px; padding: 8px; background: var(--danger-light); color: var(--danger); border-radius: 6px; font-size: 0.8rem;">
-                                    <strong>Admin Feedback:</strong> ${e.rejectionReason}
+                                <div style="margin-top: 6px; padding: 8px 10px; background: var(--danger-light); color: var(--danger); border-radius: 6px; font-size: 0.8rem;">
+                                    <strong>Admin Feedback:</strong> ${Store.escapeHtml(e.rejectionReason)}
                                 </div>
                             ` : ''}
                         </div>
 
                         <div class="card-footer" style="margin-top: auto;">
-                            ${e.displayStatus === 'approved' 
-                                ? `<a href="index.html" class="btn btn-secondary btn-sm btn-block">View Live in Catalog →</a>`
-                                : `<span style="font-size: 0.8rem; color: var(--text-muted); text-align: center; width: 100%;">
-                                    Pitched on ${new Date(e.createdAt || Date.now()).toLocaleDateString()}
+                            ${e.displayStatus === 'approved'
+                                ? `<a href="index.html" class="btn btn-secondary btn-sm btn-block">View Live in Catalog &rarr;</a>`
+                                : `<span style="font-size: 0.78rem; color: var(--text-muted); text-align: center; width: 100%;">
+                                    Submitted on ${new Date(e.createdAt || Date.now()).toLocaleDateString()}
                                    </span>`
                             }
                         </div>
                     </div>
                 </div>
             `).join('');
+
+            Store.bind3DTilt('.tilt-3d');
         }
 
-        renderBookings();
-        renderPitches();
+        (async function protectMyEventsRoute() {
+            const guard = await Auth.guardPage({ requiresAuth: true });
+            if (!guard.allowed) return;
+            currentUser = guard.user;
+            document.getElementById('sidebarElement').innerHTML = Store.renderSidebar('my-events');
+            document.getElementById('campusBotSlot').innerHTML = Store.renderCampusBotFloating();
+            renderBookings();
+            renderPitches();
+        })();
 
-        // Render omnipresent CampusBot widget
-        document.getElementById('campusBotSlot').innerHTML = Store.renderCampusBotFloating();
+        Auth.onAuthChange((_event, user) => {
+            if (!user) Auth.guardPage({ requiresAuth: true });
+        });
     </script>
-    <!-- Floating CampusBot AI Concierge -->
-    <div id="campusBotSlot"></div>
 </body>
 </html>

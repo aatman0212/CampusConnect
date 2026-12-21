@@ -7,162 +7,147 @@
     <link rel="stylesheet" href="css/styles.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <style>
         .pitch-card {
             background: #ffffff;
-            border-radius: var(--radius-lg);
+            border-radius: var(--radius-xl);
             border: 1px solid var(--border-color);
-            padding: 36px;
-            box-shadow: var(--shadow-sm);
-            max-width: 800px;
+            padding: clamp(18px, 4vw, 32px);
+            box-shadow: var(--shadow-xs);
+            max-width: 780px;
             margin: 0 auto;
         }
 
         .pitch-header-box {
-            margin-bottom: 28px;
-            padding-bottom: 20px;
+            margin-bottom: 24px;
+            padding-bottom: 18px;
             border-bottom: 1px solid var(--border-color);
         }
 
         .pitch-header-box h2 {
-            font-size: 1.5rem;
+            font-size: 1.4rem;
             font-weight: 800;
             color: var(--text-main);
         }
 
         .pitch-header-box p {
             color: var(--text-muted);
-            font-size: 0.92rem;
+            font-size: 0.9rem;
             margin-top: 4px;
         }
 
         .form-section-title {
-            font-size: 0.95rem;
+            font-size: 0.84rem;
             font-weight: 700;
             color: var(--primary);
             text-transform: uppercase;
-            letter-spacing: 0.05em;
-            margin: 24px 0 16px;
+            letter-spacing: 0.06em;
+            margin: 22px 0 14px;
             display: flex;
             align-items: center;
             gap: 8px;
         }
     </style>
 </head>
-<body>
-    <!-- Shared Sidebar -->
+<body class="cc-auth-checking">
     <aside class="sidebar" id="sidebarElement"></aside>
 
     <div class="main-wrapper">
-        <!-- Top Bar -->
         <header class="top-bar">
             <div style="display: flex; align-items: center; gap: 14px;">
-                <button class="mobile-nav-toggle" id="mobileMenuBtn" aria-label="Toggle navigation">☰</button>
+                <button class="mobile-nav-toggle" id="mobileMenuBtn" aria-label="Toggle navigation"></button>
                 <div class="page-headline">
                     <h1>Pitch an Event</h1>
-                    <p>Submit your club, hackathon, or cultural fest idea for campus approval</p>
+                    <p>Submit a society, workshop, or tournament proposal for campus approval</p>
                 </div>
             </div>
             <div class="top-bar-actions">
                 <div id="notifWidgetSlot"></div>
-                <a href="index.html" class="btn btn-secondary btn-sm">
-                    ← Back to Catalog
-                </a>
+                <a href="index.html" class="btn btn-secondary btn-sm">&larr; Back to Catalog</a>
             </div>
         </header>
 
-        <!-- Main Content -->
         <main class="content-container">
             <div class="pitch-card">
                 <div class="pitch-header-box">
-                    <h2>💡 Propose a New Campus Event</h2>
-                    <p>All pitches are sent directly to the Campus Events Board for safety, venue allocation, and schedule review.</p>
+                    <h2>Propose a Campus Event</h2>
+                    <p>Proposals go to the Campus Events Board for venue allocation and academic calendar checks.</p>
                 </div>
 
                 <form id="pitchForm" onsubmit="submitPitch(event)">
-                    <!-- AI Pitch Co-Pilot Card -->
+                    <!-- Template Assistant -->
                     <div class="ai-copilot-card">
                         <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
-                            <div style="display: flex; align-items: center; gap: 8px;">
-                                <span style="font-size: 1.4rem;">✨</span>
-                                <div>
-                                    <strong style="color: #4338ca; font-size: 0.95rem;">AI Pitch Co-Pilot</strong>
-                                    <div style="font-size: 0.78rem; color: #6366f1;">Stuck on event ideas? Let Campus AI draft your pitch, agenda & venue recommendation.</div>
-                                </div>
+                            <div>
+                                <strong style="color: var(--text-main); font-size: 0.92rem;">Event Template Assistant</strong>
+                                <div style="font-size: 0.78rem; color: var(--text-muted);">Pre-fill title, agenda, venue, and capacity from a topic.</div>
                             </div>
-                            <div style="display: flex; gap: 8px;">
-                                <input type="text" id="aiTopicPrompt" placeholder="Theme / Topic (e.g. GenAI, Valorant, UX)" style="padding: 6px 12px; font-size: 0.85rem; border-radius: var(--radius-md); border: 1px solid #c7d2fe; outline: none;">
-                                <button type="button" onclick="runAICoPilot()" class="btn btn-primary btn-sm" style="background: linear-gradient(135deg, #6366f1, #8b5cf6); border: none;">
-                                    ⚡ Generate Pitch
+                            <div style="display: flex; gap: 8px; flex-wrap: wrap; flex: 1 1 240px;">
+                                <input type="text" id="aiTopicPrompt" placeholder="Topic (e.g. GenAI, Robotics)" class="form-control" style="padding: 6px 11px; font-size: 0.84rem; flex: 1 1 160px; min-width: 0;">
+                                <button type="button" onclick="runAICoPilot()" class="btn btn-primary btn-sm">
+                                    Auto-Fill Draft
                                 </button>
                             </div>
                         </div>
                         <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
-                            <span style="font-size: 0.72rem; color: #6366f1; font-weight: 600;">Quick Topics:</span>
-                            <button type="button" class="btn btn-sm" onclick="quickFillAIPrompt('Generative AI')" style="padding: 2px 8px; font-size: 0.72rem; background: #e0e7ff; color: #3730a3;">GenAI</button>
-                            <button type="button" class="btn btn-sm" onclick="quickFillAIPrompt('Autonomous Robotics')" style="padding: 2px 8px; font-size: 0.72rem; background: #e0e7ff; color: #3730a3;">Robotics</button>
-                            <button type="button" class="btn btn-sm" onclick="quickFillAIPrompt('Campus Indie Band')" style="padding: 2px 8px; font-size: 0.72rem; background: #e0e7ff; color: #3730a3;">Music Fest</button>
-                            <button type="button" class="btn btn-sm" onclick="quickFillAIPrompt('Valorant Masters')" style="padding: 2px 8px; font-size: 0.72rem; background: #e0e7ff; color: #3730a3;">Esports</button>
+                            <span style="font-size: 0.74rem; color: var(--text-muted); font-weight: 600;">Presets:</span>
+                            <button type="button" class="filter-pill" style="padding: 3px 10px; font-size: 0.74rem;" onclick="quickFillAIPrompt('Generative AI')">GenAI</button>
+                            <button type="button" class="filter-pill" style="padding: 3px 10px; font-size: 0.74rem;" onclick="quickFillAIPrompt('Autonomous Robotics')">Robotics</button>
+                            <button type="button" class="filter-pill" style="padding: 3px 10px; font-size: 0.74rem;" onclick="quickFillAIPrompt('Campus Indie Band')">Music Night</button>
+                            <button type="button" class="filter-pill" style="padding: 3px 10px; font-size: 0.74rem;" onclick="quickFillAIPrompt('Valorant Masters')">Esports</button>
                         </div>
                     </div>
 
-                    <!-- Basic Info -->
-                    <div class="form-section-title">
-                        <span>1</span> Event Overview
-                    </div>
+                    <div class="form-section-title">1. Event Overview</div>
 
                     <div class="form-group">
                         <label for="eventTitle">Event Title *</label>
-                        <input type="text" id="eventTitle" class="form-control" required placeholder="e.g. NextGen Web & Cloud Hackathon 2026">
+                        <input type="text" id="eventTitle" class="form-control" required placeholder="e.g. NextGen Web &amp; Cloud Hackathon 2026">
                     </div>
 
                     <div class="form-row">
                         <div class="form-group">
                             <label for="eventCategory">Category *</label>
                             <select id="eventCategory" class="form-control" required>
-                                <option value="tech">💻 Technology & Coding</option>
-                                <option value="cultural">🎭 Cultural & Arts</option>
-                                <option value="sports">⚽ Sports & Athletics</option>
-                                <option value="workshop">🛠️ Hands-on Workshop</option>
-                                <option value="gaming">🎮 Esports & Gaming</option>
+                                <option value="tech">Technology &amp; Coding</option>
+                                <option value="cultural">Cultural &amp; Arts</option>
+                                <option value="sports">Sports &amp; Athletics</option>
+                                <option value="workshop">Hands-on Workshop</option>
+                                <option value="gaming">Esports &amp; Gaming</option>
                             </select>
                         </div>
                         <div class="form-group">
                             <label for="eventType">Format *</label>
                             <select id="eventType" class="form-control" required onchange="toggleGroupFields()">
-                                <option value="Solo">Solo Event (Individual Participants)</option>
+                                <option value="Solo">Solo Event (Individual)</option>
                                 <option value="Group">Group Event (Squads / Teams)</option>
                             </select>
                         </div>
                     </div>
 
-                    <!-- Dynamic Group Settings -->
-                    <div id="groupSettingsBox" style="display: none; background: #f8fafc; padding: 18px; border-radius: var(--radius-md); border: 1px solid var(--border-color); margin-bottom: 20px;">
-                        <div style="font-weight: 700; font-size: 0.9rem; margin-bottom: 12px; color: var(--text-main);">
-                            👥 Team Formation Settings
+                    <div id="groupSettingsBox" style="display: none; background: #f8fafc; padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border-color); margin-bottom: 18px;">
+                        <div style="font-weight: 700; font-size: 0.88rem; margin-bottom: 10px; color: var(--text-main);">
+                            Team Formation Limits
                         </div>
                         <div class="form-row">
                             <div class="form-group" style="margin-bottom: 0;">
-                                <label for="minGroupSize">Minimum Squad Members *</label>
+                                <label for="minGroupSize">Minimum Members *</label>
                                 <input type="number" id="minGroupSize" class="form-control" value="2" min="2" max="20">
                             </div>
                             <div class="form-group" style="margin-bottom: 0;">
-                                <label for="maxGroupSize">Maximum Squad Members *</label>
+                                <label for="maxGroupSize">Maximum Members *</label>
                                 <input type="number" id="maxGroupSize" class="form-control" value="4" min="2" max="20">
                             </div>
                         </div>
                     </div>
 
                     <div class="form-group">
-                        <label for="eventDescription">Event Description & Agenda *</label>
-                        <textarea id="eventDescription" class="form-control" rows="4" required placeholder="Describe the goal of the event, eligibility, prizes, and schedule breakdown..."></textarea>
+                        <label for="eventDescription">Description &amp; Agenda *</label>
+                        <textarea id="eventDescription" class="form-control" rows="4" required placeholder="Describe goals, eligibility, and schedule breakdown..."></textarea>
                     </div>
 
-                    <!-- Logistics & Venue -->
-                    <div class="form-section-title">
-                        <span>2</span> Date, Time & Venue
-                    </div>
+                    <div class="form-section-title">2. Schedule &amp; Venue</div>
 
                     <div class="form-row">
                         <div class="form-group">
@@ -175,11 +160,9 @@
                         </div>
                     </div>
 
-                    <!-- Academic Clash Radar Box -->
                     <div id="academicClashBox" style="display: none;" class="clash-radar-alert">
-                        <span style="font-size: 1.4rem;">⚠️</span>
                         <div>
-                            <strong id="clashTitle" style="font-size: 0.88rem;">Academic Calendar Clash Warning!</strong>
+                            <strong id="clashTitle" style="font-size: 0.88rem;">Academic Calendar Clash Warning</strong>
                             <div id="clashDetails" style="font-size: 0.8rem; margin-top: 2px;"></div>
                         </div>
                     </div>
@@ -190,26 +173,23 @@
                             <input type="time" id="eventTime" class="form-control" required value="10:00">
                         </div>
                         <div class="form-group">
-                            <label for="eventVenue">Proposed Venue / Room *</label>
-                            <input type="text" id="eventVenue" class="form-control" required placeholder="e.g. Auditorium / Lab 3 / Football Ground">
+                            <label for="eventVenue">Proposed Venue *</label>
+                            <input type="text" id="eventVenue" class="form-control" required placeholder="e.g. Grand University Amphitheatre">
                         </div>
                     </div>
 
                     <div class="form-group">
-                        <label for="eventCapacity">Attendee Capacity Limit (Total Seats) *</label>
+                        <label for="eventCapacity">Attendee Capacity Limit *</label>
                         <input type="number" id="eventCapacity" class="form-control" required min="5" max="1000" placeholder="e.g. 50">
-                        <div class="form-help">Maximum number of students that can RSVP.</div>
+                        <div class="form-help">Maximum number of students that can register.</div>
                     </div>
 
-                    <!-- Organizer Info -->
-                    <div class="form-section-title">
-                        <span>3</span> Organizer Information
-                    </div>
+                    <div class="form-section-title">3. Organizer Contact</div>
 
                     <div class="form-row">
                         <div class="form-group">
-                            <label for="organizerName">Club / Student Organizer Name *</label>
-                            <input type="text" id="organizerName" class="form-control" required placeholder="e.g. Google Developer Student Club">
+                            <label for="organizerName">Club / Organizer Name *</label>
+                            <input type="text" id="organizerName" class="form-control" required placeholder="e.g. Tech &amp; Coding Club">
                         </div>
                         <div class="form-group">
                             <label for="contactEmail">Official Contact Email *</label>
@@ -218,151 +198,239 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="organizerPhone">Contact Phone Number *</label>
+                        <label for="organizerPhone">Contact Phone *</label>
                         <input type="tel" id="organizerPhone" class="form-control" required placeholder="10-digit phone number">
                     </div>
 
-                    <button type="submit" class="btn btn-primary btn-block btn-lg" style="margin-top: 10px;">
-                        🚀 Submit Pitch for Review
+                    <div id="pitchValidationError" style="display: none; margin-top: 12px; padding: 12px 14px; border-radius: var(--radius-md); background: var(--danger-light); border: 1px solid #fecaca; color: #991b1b; font-size: 0.84rem; font-weight: 600;"></div>
+
+                    <button type="submit" id="submitPitchBtn" class="btn btn-primary btn-block btn-lg" style="margin-top: 12px;">
+                        Submit Pitch for Review
                     </button>
                 </form>
             </div>
         </main>
     </div>
 
-    <!-- Success Modal -->
     <div class="modal-overlay" id="pitchSuccessModal">
         <div class="modal-card">
             <div class="modal-header">
-                <h3 style="color: var(--success); display: flex; align-items: center; gap: 8px;">
-                    <span>🎉</span> Pitch Submitted Successfully!
-                </h3>
+                <h3 style="color: var(--success);">Pitch Submitted</h3>
             </div>
-            <div class="modal-body" style="text-align: center; padding: 32px 24px;">
-                <div style="font-size: 3.5rem; margin-bottom: 12px;">📋</div>
-                <h4 style="font-size: 1.3rem; font-weight: 700; margin-bottom: 8px;" id="modalPitchTitle">Your Event</h4>
-                <p style="color: var(--text-muted); margin-bottom: 24px;">
-                    Your proposal is now in the <strong>Admin Approval Queue</strong>. Once verified by the campus board, it will automatically go live on the homepage!
+            <div class="modal-body" style="text-align: center; padding: 30px 24px;">
+                <h4 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 8px;" id="modalPitchTitle">Your Event</h4>
+                <p style="color: var(--text-muted); margin-bottom: 22px; font-size: 0.9rem;">
+                    Your proposal is in the <strong>Admin Approval Queue</strong>. Once approved, it will appear on the public events catalog.
                 </p>
-                <div style="display: flex; gap: 12px; justify-content: center;">
-                    <a href="my_events.html" class="btn btn-primary">
-                        Track Status in My Events →
-                    </a>
-                    <a href="index.html" class="btn btn-secondary">
-                        Back to Homepage
-                    </a>
+                <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                    <a href="my_events.html" class="btn btn-primary">Track Status &rarr;</a>
+                    <a href="index.html" class="btn btn-secondary">Back to Catalog</a>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Scripts -->
+    <div id="campusBotSlot"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-config.js"></script>
     <script src="js/store.js"></script>
+    <script src="js/auth.js"></script>
     <script>
-        // Render Sidebar & Notification Widget
         document.getElementById('sidebarElement').innerHTML = Store.renderSidebar('pitch');
         document.getElementById('notifWidgetSlot').innerHTML = Store.renderTopBarNotificationWidget();
+        document.getElementById('campusBotSlot').innerHTML = Store.renderCampusBotFloating();
 
-        // Mobile Sidebar Toggle
         const mobileBtn = document.getElementById('mobileMenuBtn');
         const sidebar = document.getElementById('sidebarElement');
         if (mobileBtn) {
-            mobileBtn.addEventListener('click', () => {
-                sidebar.classList.toggle('open');
-            });
+            mobileBtn.innerHTML = Store.icon('menu', 'cc-icon-lg');
+            mobileBtn.addEventListener('click', () => sidebar.classList.toggle('open'));
         }
 
-        // Setup min date as today
-        const todayStr = new Date().toISOString().split('T')[0];
+        const todayStr = Store.getLocalTodayStr();
         document.getElementById('startDate').min = todayStr;
         document.getElementById('endDate').min = todayStr;
 
         document.getElementById('startDate').addEventListener('change', function() {
-            document.getElementById('endDate').min = this.value;
+            document.getElementById('endDate').min = this.value || todayStr;
             if (document.getElementById('endDate').value && document.getElementById('endDate').value < this.value) {
                 document.getElementById('endDate').value = this.value;
             }
         });
 
-        // Prefill organizer info if logged in
-        const currentUser = Store.getCurrentUser();
-        if (currentUser) {
-            document.getElementById('organizerName').value = currentUser.name || '';
-            document.getElementById('contactEmail').value = currentUser.email || '';
-            document.getElementById('organizerPhone').value = currentUser.phone || '';
+        let currentUser = Store.getCurrentUser();
+        function prefillPitchUser(user) {
+            if (!user) return;
+            document.getElementById('organizerName').value = user.name || '';
+            document.getElementById('contactEmail').value = user.email || '';
+            document.getElementById('organizerPhone').value = user.phone || '';
         }
+        prefillPitchUser(currentUser);
+
+        (async function protectPitchRoute() {
+            const guard = await Auth.guardPage({ requiresAuth: true });
+            if (!guard.allowed) return;
+            currentUser = guard.user;
+            document.getElementById('sidebarElement').innerHTML = Store.renderSidebar('pitch');
+            document.getElementById('campusBotSlot').innerHTML = Store.renderCampusBotFloating();
+            prefillPitchUser(currentUser);
+        })();
+
+        Auth.onAuthChange((_event, user) => {
+            if (!user) Auth.guardPage({ requiresAuth: true });
+        });
 
         function toggleGroupFields() {
             const isGroup = document.getElementById('eventType').value === 'Group';
             document.getElementById('groupSettingsBox').style.display = isGroup ? 'block' : 'none';
         }
 
+        function showPitchError(msg, focusId) {
+            const box = document.getElementById('pitchValidationError');
+            if (box) {
+                box.textContent = msg;
+                box.style.display = 'block';
+                box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+            if (focusId) {
+                const el = document.getElementById(focusId);
+                if (el) el.focus();
+            }
+            Store.showToast(msg, 'error');
+        }
+
+        function clearPitchError() {
+            const box = document.getElementById('pitchValidationError');
+            if (box) {
+                box.textContent = '';
+                box.style.display = 'none';
+            }
+        }
+
         function submitPitch(e) {
             e.preventDefault();
+            clearPitchError();
 
+            const title = document.getElementById('eventTitle').value.trim();
+            const description = document.getElementById('eventDescription').value.trim();
             const startDate = document.getElementById('startDate').value;
             const endDate = document.getElementById('endDate').value;
-            if (endDate < startDate) {
-                Store.showToast('End date cannot be earlier than start date.', 'error');
-                return;
+            const timeRaw = document.getElementById('eventTime').value;
+            const venue = document.getElementById('eventVenue').value.trim();
+            const cap = parseInt(document.getElementById('eventCapacity').value, 10);
+            const organizer = document.getElementById('organizerName').value.trim();
+            const contact = document.getElementById('contactEmail').value.trim();
+            const phone = document.getElementById('organizerPhone').value.trim();
+            const eventType = document.getElementById('eventType').value;
+
+            if (title.length < 4 || title.length > 120) {
+                return showPitchError('Event title must be between 4 and 120 characters.', 'eventTitle');
+            }
+            if (description.length < 15) {
+                return showPitchError('Please enter an event description of at least 15 characters.', 'eventDescription');
+            }
+            if (!startDate) {
+                return showPitchError('Please select a start date.', 'startDate');
+            }
+            const currentToday = Store.getLocalTodayStr();
+            if (startDate < currentToday) {
+                return showPitchError('Start date cannot be in the past.', 'startDate');
+            }
+            if (!endDate || endDate < startDate) {
+                return showPitchError('End date cannot be earlier than start date.', 'endDate');
+            }
+            const daySpan = Math.round((new Date(endDate + 'T00:00:00') - new Date(startDate + 'T00:00:00')) / 86400000);
+            if (daySpan > 30) {
+                return showPitchError('Event duration cannot exceed 30 days.', 'endDate');
+            }
+            if (!timeRaw || !/^\d{2}:\d{2}$/.test(timeRaw)) {
+                return showPitchError('Please select a valid start time.', 'eventTime');
+            }
+            if (startDate === currentToday) {
+                const now = new Date();
+                const nowHHMM = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+                if (timeRaw <= nowHHMM) {
+                    return showPitchError('Start time must be later than the current time for events today.', 'eventTime');
+                }
+            }
+            if (venue.length < 3) {
+                return showPitchError('Please enter a proposed venue (at least 3 characters).', 'eventVenue');
+            }
+            if (!Number.isFinite(cap) || cap < 5 || cap > 1000) {
+                return showPitchError('Attendee capacity must be between 5 and 1000.', 'eventCapacity');
             }
 
-            const eventType = document.getElementById('eventType').value;
             let minGroup = 1;
             let maxGroup = 1;
 
             if (eventType === 'Group') {
-                minGroup = parseInt(document.getElementById('minGroupSize').value);
-                maxGroup = parseInt(document.getElementById('maxGroupSize').value);
+                minGroup = parseInt(document.getElementById('minGroupSize').value, 10);
+                maxGroup = parseInt(document.getElementById('maxGroupSize').value, 10);
 
-                if (minGroup < 2) {
-                    Store.showToast('Minimum group size must be at least 2.', 'error');
-                    return;
+                if (!Number.isFinite(minGroup) || minGroup < 2 || minGroup > 20) {
+                    return showPitchError('Minimum group size must be between 2 and 20.', 'minGroupSize');
                 }
-                if (maxGroup < minGroup) {
-                    Store.showToast('Maximum group size must be greater than or equal to minimum.', 'error');
-                    return;
+                if (!Number.isFinite(maxGroup) || maxGroup < minGroup || maxGroup > 20) {
+                    return showPitchError('Maximum group size must be between minimum size and 20.', 'maxGroupSize');
+                }
+                if (maxGroup > cap) {
+                    return showPitchError('Maximum team size cannot exceed total event capacity.', 'maxGroupSize');
                 }
             }
 
-            const cap = parseInt(document.getElementById('eventCapacity').value);
-            if (cap < 5) {
-                Store.showToast('Capacity must be at least 5 spots.', 'error');
-                return;
+            if (organizer.length < 2) {
+                return showPitchError('Please enter a valid club or organizer name.', 'organizerName');
+            }
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)) {
+                return showPitchError('Please enter a valid official contact email.', 'contactEmail');
+            }
+            const cleanedPhone = phone.replace(/[\s\-()+]/g, '');
+            if (!/^\d{10,12}$/.test(cleanedPhone)) {
+                return showPitchError('Please enter a valid 10-digit contact phone number.', 'organizerPhone');
             }
 
-            // Convert 24hr time string to 12hr display
-            const timeRaw = document.getElementById('eventTime').value;
             let [h, m] = timeRaw.split(':').map(Number);
             const ampm = h >= 12 ? 'PM' : 'AM';
             h = h % 12 || 12;
             const timeFormatted = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} ${ampm}`;
 
             const pitchData = {
-                title: document.getElementById('eventTitle').value.trim(),
+                title,
                 category: document.getElementById('eventCategory').value,
-                description: document.getElementById('eventDescription').value.trim(),
-                eventType: eventType,
+                description,
+                eventType,
                 minGroupSize: minGroup,
                 maxGroupSize: maxGroup,
                 groupRange: eventType === 'Group' ? `${minGroup}-${maxGroup}` : '1-1',
-                startDate: startDate,
-                endDate: endDate,
+                startDate,
+                endDate,
                 time: timeFormatted,
-                venue: document.getElementById('eventVenue').value.trim(),
+                venue,
                 capacity: cap,
-                organizer: document.getElementById('organizerName').value.trim(),
-                contact: document.getElementById('contactEmail').value.trim(),
-                phone: document.getElementById('organizerPhone').value.trim()
+                organizer,
+                contact,
+                phone: cleanedPhone
             };
 
-            const created = Store.pitchEvent(pitchData);
+            const check = Store.validateEventPitch(pitchData);
+            if (!check.valid) {
+                return showPitchError(check.message);
+            }
+
+            let created;
+            try {
+                created = Store.pitchEvent(pitchData);
+            } catch (err) {
+                return showPitchError(err.message || 'Unable to submit pitch.');
+            }
+            const rect = document.getElementById('submitPitchBtn').getBoundingClientRect();
+            Store.burstParticles(rect.left + rect.width / 2, rect.top);
 
             document.getElementById('modalPitchTitle').textContent = created.title;
             document.getElementById('pitchSuccessModal').classList.add('active');
         }
 
-        // --- AI Pitch Co-Pilot Engine ---
         function quickFillAIPrompt(topic) {
             document.getElementById('aiTopicPrompt').value = topic;
             runAICoPilot();
@@ -374,14 +442,22 @@
             const idea = Store.generateAIPitchIdea(topic, cat);
 
             document.getElementById('eventTitle').value = idea.title;
-            document.getElementById('eventDescription').value = `${idea.description}\n\nSchedule Agenda:\n${idea.agenda}`;
+            document.getElementById('eventDescription').value = `${idea.description}\n\nSchedule:\n${idea.agenda}`;
             document.getElementById('eventCapacity').value = idea.suggestedCapacity;
             document.getElementById('eventVenue').value = idea.venue;
 
-            Store.showToast('✨ AI Co-Pilot generated pitch template and venue allocation!', 'success');
+            if (!document.getElementById('startDate').value) {
+                const defaultDate = Store.addDaysStr(7);
+                document.getElementById('startDate').value = defaultDate;
+                document.getElementById('endDate').value = defaultDate;
+                document.getElementById('endDate').min = defaultDate;
+            }
+            clearPitchError();
+            checkClashes();
+
+            Store.showToast('Draft fields populated.', 'success');
         }
 
-        // --- Academic Clash Radar Check ---
         function checkClashes() {
             const sDate = document.getElementById('startDate').value;
             const eDate = document.getElementById('endDate').value || sDate;
@@ -394,9 +470,20 @@
             }
 
             const clashes = Store.checkAcademicClashes(sDate, eDate);
+            const venue = document.getElementById('eventVenue').value.trim();
+            const venueConflict = venue ? Store.checkVenueConflict(venue, sDate, eDate) : null;
+
+            const messages = [];
             if (clashes.length > 0) {
+                messages.push(...clashes.map(c => `<strong>${Store.escapeHtml(c.title)}</strong> (${c.start} to ${c.end}) &mdash; Attendance may drop during exams.`));
+            }
+            if (venueConflict) {
+                messages.push(`<strong>Venue Conflict:</strong> "${Store.escapeHtml(venueConflict.title)}" already uses ${Store.escapeHtml(venueConflict.venue)} on ${venueConflict.startDate} to ${venueConflict.endDate}.`);
+            }
+
+            if (messages.length > 0) {
                 box.style.display = 'flex';
-                details.innerHTML = clashes.map(c => `<strong>${c.title}</strong> (${c.start} to ${c.end}) - High risk of low student attendance!`).join('<br>');
+                details.innerHTML = messages.join('<br>');
             } else {
                 box.style.display = 'none';
             }
@@ -404,11 +491,7 @@
 
         document.getElementById('startDate').addEventListener('change', checkClashes);
         document.getElementById('endDate').addEventListener('change', checkClashes);
-
-        // Render omnipresent CampusBot widget
-        document.getElementById('campusBotSlot').innerHTML = Store.renderCampusBotFloating();
+        document.getElementById('eventVenue').addEventListener('input', checkClashes);
     </script>
-    <!-- Floating CampusBot AI Concierge -->
-    <div id="campusBotSlot"></div>
 </body>
 </html>
