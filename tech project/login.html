@@ -157,7 +157,7 @@
         </div>
 
         <div class="auth-body">
-            <div id="supabaseStatusBanner" class="cc-auth-status-banner pending">
+            <div id="supabaseStatusBanner" class="cc-auth-status-banner pending" style="display: none;">
                 <span id="supabaseStatusText">Checking Supabase Auth configuration...</span>
                 <button type="button" class="btn btn-secondary btn-sm" style="padding: 4px 10px; font-size: 0.74rem;" onclick="toggleConfigPanel()">
                     Configure
@@ -322,18 +322,30 @@
 
         function updateConnectionBanner() {
             const banner = document.getElementById('supabaseStatusBanner');
+            const panel = document.getElementById('supabaseConfigPanel');
             const text = document.getElementById('supabaseStatusText');
             const cfg = SupabaseConfig.getConfig();
+            const forceSetup = urlParams.get('setup') === '1';
 
             if (Auth.isConfigured()) {
-                banner.className = 'cc-auth-status-banner connected';
-                text.textContent = `Supabase Auth connected (${cfg.source === 'runtime' ? 'browser config' : 'project config'})`;
                 document.getElementById('cfgSupabaseUrl').value = cfg.url;
                 document.getElementById('cfgSupabaseKey').value = cfg.publishableKey;
+
+                // Hide developer setup UI on production sites configured via js/supabase-config.js
+                if (cfg.source === 'file' && !forceSetup) {
+                    banner.style.display = 'none';
+                    panel.style.display = 'none';
+                    return;
+                }
+
+                banner.style.display = 'flex';
+                banner.className = 'cc-auth-status-banner connected';
+                text.textContent = `Supabase Auth connected (${cfg.source === 'runtime' ? 'browser config' : 'project config'})`;
             } else {
+                banner.style.display = 'flex';
                 banner.className = 'cc-auth-status-banner pending';
                 text.textContent = 'Supabase Auth not configured yet';
-                document.getElementById('supabaseConfigPanel').style.display = 'block';
+                panel.style.display = 'block';
             }
         }
 
