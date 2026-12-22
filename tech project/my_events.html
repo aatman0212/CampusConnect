@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CampusConnect - My Passes &amp; Pitches</title>
-    <link rel="stylesheet" href="css/styles.css?v=20261221b">
+    <link rel="stylesheet" href="css/styles.css?v=20261222-dark2">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -32,7 +32,7 @@
         }
 
         .tab-btn.active {
-            color: var(--primary);
+            color: var(--primary-text);
             border-bottom-color: var(--primary);
         }
 
@@ -87,7 +87,7 @@
 
             <section id="bookingsView">
                 <div id="ticketsList"></div>
-                <div id="noTicketsMessage" style="display: none; text-align: center; padding: 56px 20px; background: #fff; border-radius: var(--radius-lg); border: 1px dashed var(--border-strong);">
+                <div id="noTicketsMessage" style="display: none; text-align: center; padding: 56px 20px; background: var(--bg-surface); border-radius: var(--radius-lg); border: 1px dashed var(--border-strong);">
                     <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 6px;">No Event Passes Yet</h3>
                     <p style="color: var(--text-muted); margin-bottom: 18px; font-size: 0.9rem;">Browse active events to reserve your first digital pass.</p>
                     <a href="index.html" class="btn btn-primary btn-sm">Discover Campus Events</a>
@@ -96,7 +96,7 @@
 
             <section id="pitchesView" style="display: none;">
                 <div id="pitchesList" class="events-grid"></div>
-                <div id="noPitchesMessage" style="display: none; text-align: center; padding: 56px 20px; background: #fff; border-radius: var(--radius-lg); border: 1px dashed var(--border-strong);">
+                <div id="noPitchesMessage" style="display: none; text-align: center; padding: 56px 20px; background: var(--bg-surface); border-radius: var(--radius-lg); border: 1px dashed var(--border-strong);">
                     <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 6px;">No Events Pitched Yet</h3>
                     <p style="color: var(--text-muted); margin-bottom: 18px; font-size: 0.9rem;">Have an idea for a workshop, tournament, or meetup? Submit a proposal for review.</p>
                     <a href="new_event.html" class="btn btn-primary btn-sm">+ Pitch a New Event</a>
@@ -105,7 +105,7 @@
 
             <section id="savedView" style="display: none;">
                 <div id="savedList" class="events-grid"></div>
-                <div id="noSavedMessage" style="display: none; text-align: center; padding: 56px 20px; background: #fff; border-radius: var(--radius-lg); border: 1px dashed var(--border-strong);">
+                <div id="noSavedMessage" style="display: none; text-align: center; padding: 56px 20px; background: var(--bg-surface); border-radius: var(--radius-lg); border: 1px dashed var(--border-strong);">
                     <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 6px;">No Saved Events Yet</h3>
                     <p style="color: var(--text-muted); margin-bottom: 18px; font-size: 0.9rem;">Bookmark events in the catalog to compare schedules and book later.</p>
                     <a href="index.html" class="btn btn-primary btn-sm">Explore Campus Events</a>
@@ -358,7 +358,7 @@
                                 <span>Format: ${Store.escapeHtml(e.eventType)} (Cap: ${e.capacity})</span>
                             </div>
                             ${e.rejectionReason ? `
-                                <div style="margin-top: 6px; padding: 8px 10px; background: var(--danger-light); color: var(--danger); border-radius: 6px; font-size: 0.8rem;">
+                                <div style="margin-top: 6px; padding: 8px 10px; background: var(--danger-light); color: var(--danger-text); border-radius: 6px; font-size: 0.8rem;">
                                     <strong>Admin Feedback:</strong> ${Store.escapeHtml(e.rejectionReason)}
                                 </div>
                             ` : ''}

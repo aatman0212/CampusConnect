@@ -20,6 +20,7 @@
   --bg-main: #f6f8fb;
   --bg-surface: #ffffff;
   --bg-subtle: #f1f5f9;
+  --bg-inset: #f8fafc;
   --bg-sidebar: #0b1120;
   --bg-sidebar-hover: rgba(255, 255, 255, 0.06);
 
@@ -28,9 +29,17 @@
   --text-muted: #64748b;
   --text-light: #94a3b8;
   --text-inverse: #ffffff;
+  --text-chip: #475569;
+  --primary-text: var(--primary);
+  --success-text: var(--success);
+  --warning-text: var(--warning);
+  --danger-text: var(--danger);
+  --danger-emphasis: #991b1b;
+  --danger-border: #fecaca;
 
   --border-color: #e2e8f0;
   --border-strong: #cbd5e1;
+  --border-subtle: #f1f5f9;
   --border-focus: #2563eb;
 
   --radius-sm: 6px;
@@ -563,7 +572,7 @@ code, .mono {
 
 .btn-danger {
   background-color: var(--danger-light);
-  color: var(--danger);
+  color: var(--danger-text);
   border: 1px solid rgba(220, 38, 38, 0.2);
 }
 
@@ -636,7 +645,7 @@ code, .mono {
   position: fixed;
   font-size: 0.82rem;
   font-weight: 800;
-  color: var(--primary);
+  color: var(--primary-text);
   pointer-events: none;
   z-index: 99999;
   animation: floatPlusOne 0.7s var(--ease-spring) forwards;
@@ -950,10 +959,10 @@ code, .mono {
 
 .badge-solo { background-color: rgba(255, 255, 255, 0.94); color: #0f172a; }
 .badge-group { background-color: rgba(255, 255, 255, 0.94); color: #1e3a8a; }
-.badge-success { background: var(--success-light); color: var(--success); }
-.badge-warning { background: var(--warning-light); color: var(--warning); }
-.badge-danger { background: var(--danger-light); color: var(--danger); }
-.badge-info { background: var(--primary-light); color: var(--primary); }
+.badge-success { background: var(--success-light); color: var(--success-text); }
+.badge-warning { background: var(--warning-light); color: var(--warning-text); }
+.badge-danger { background: var(--danger-light); color: var(--danger-text); }
+.badge-info { background: var(--primary-light); color: var(--primary-text); }
 
 .card-body {
   padding: 18px 20px 20px;
@@ -1178,7 +1187,7 @@ code, .mono {
   font-family: 'JetBrains Mono', monospace;
   font-weight: 700;
   font-size: 0.85rem;
-  color: var(--primary);
+  color: var(--primary-text);
   background: var(--primary-light);
   padding: 3px 10px;
   border-radius: var(--radius-sm);
@@ -1467,7 +1476,7 @@ code, .mono {
 .chat-bubble .sender {
   font-weight: 700;
   font-size: 0.76rem;
-  color: var(--primary);
+  color: var(--primary-text);
   margin-bottom: 2px;
 }
 
@@ -1953,7 +1962,7 @@ code, .mono {
   margin-top: 8px;
   padding: 5px 11px;
   background: var(--primary-light);
-  color: var(--primary);
+  color: var(--primary-text);
   border: 1px solid #bfdbfe;
   border-radius: 6px;
   font-weight: 600;
@@ -1993,7 +2002,7 @@ code, .mono {
 
 .campus-bot-quick-prompts button:hover {
   background: #e2e8f0;
-  color: var(--primary);
+  color: var(--primary-text);
 }
 
 .campus-bot-input-row {
@@ -2513,7 +2522,7 @@ code, .mono {
 .qa-upvote-btn:hover {
   background: var(--primary-light);
   border-color: var(--primary);
-  color: var(--primary);
+  color: var(--primary-text);
 }
 
 .qa-upvote-btn:active {
@@ -2555,7 +2564,7 @@ code, .mono {
   align-items: center;
   gap: 5px;
   background: var(--success-light);
-  color: var(--success);
+  color: var(--success-text);
   border: 1px solid rgba(5, 150, 105, 0.2);
   font-weight: 700;
   font-size: 0.76rem;
@@ -2694,7 +2703,7 @@ code, .mono {
   border: 1px solid rgba(220, 38, 38, 0.35);
   border-radius: var(--radius-md);
   padding: 13px 16px;
-  color: #991b1b;
+  color: var(--danger-emphasis);
   margin-bottom: 18px;
   display: flex;
   align-items: flex-start;
@@ -2831,7 +2840,7 @@ body.cc-auth-checking > #campusBotSlot {
 .btn-bookmark.saved {
   background: var(--primary-light);
   border-color: #93c5fd;
-  color: var(--primary);
+  color: var(--primary-text);
 }
 
 .btn-bookmark.saved svg {
@@ -2848,15 +2857,24 @@ body.cc-auth-checking > #campusBotSlot {
   --bg-main: #090f1d;
   --bg-surface: #111a2e;
   --bg-subtle: #18233c;
+  --bg-inset: #18233c;
   --bg-sidebar: #060b16;
 
   --text-main: #f1f5f9;
   --text-secondary: #cbd5e1;
   --text-muted: #94a3b8;
-  --text-light: #64748b;
+  --text-light: #94a3b8;
+  --text-chip: #cbd5e1;
+  --primary-text: #93c5fd;
+  --success-text: #6ee7b7;
+  --warning-text: #fcd34d;
+  --danger-text: #fca5a5;
+  --danger-emphasis: #fca5a5;
+  --danger-border: rgba(252, 165, 165, 0.4);
 
   --border-color: rgba(148, 163, 184, 0.18);
   --border-strong: rgba(148, 163, 184, 0.3);
+  --border-subtle: var(--border-color);
 }
 
 :root[data-theme="dark"] .top-bar,
@@ -2881,7 +2899,6 @@ body.cc-auth-checking > #campusBotSlot {
 :root[data-theme="dark"] .calendar-day-cell,
 :root[data-theme="dark"] .live-panel-card,
 :root[data-theme="dark"] .project-vote-card,
-:root[data-theme="dark"] .synergy-radar-container,
 :root[data-theme="dark"] .booking-card,
 :root[data-theme="dark"] .squad-card,
 :root[data-theme="dark"] .toast {
@@ -2890,6 +2907,7 @@ body.cc-auth-checking > #campusBotSlot {
   border-color: var(--border-color) !important;
 }
 
+:root[data-theme="dark"] .synergy-radar-container,
 :root[data-theme="dark"] .spots-progress-box,
 :root[data-theme="dark"] .scan-viewfinder,
 :root[data-theme="dark"] .squad-chat-container,
@@ -3012,4 +3030,37 @@ body.cc-auth-checking > #campusBotSlot {
 :root[data-theme="dark"] .bot-action-link:not(:hover) {
   color: #93c5fd;
   border-color: var(--border-strong);
+}
+
+/* Keep dark surfaces and their interactive states distinct and readable. */
+@media screen {
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] .calendar-cell.today {
+  background-color: var(--primary-light) !important;
+  border-color: #93c5fd !important;
+}
+
+:root[data-theme="dark"] .calendar-cell.today:hover {
+  background-color: #23314f !important;
+}
+
+:root[data-theme="dark"] .radar-stat-track {
+  background-color: #334155;
+}
+
+:root[data-theme="dark"] .radar-stat-fill {
+  background-color: #60a5fa;
+}
+
+:root[data-theme="dark"] .chat-bubble {
+  background-color: var(--bg-surface) !important;
+}
+
+:root[data-theme="dark"] .chat-bubble.mine {
+  background-color: var(--primary-light) !important;
+  border-color: rgba(147, 197, 253, 0.4) !important;
 }

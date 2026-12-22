@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CampusConnect - Campus Calendar</title>
-    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/styles.css?v=20261222-dark2">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -34,7 +34,7 @@
                         <button onclick="prevMonth()" class="btn btn-secondary btn-sm">&larr; Prev</button>
                         <h2 id="calendarMonthTitle" style="font-size: 1.2rem; font-weight: 800; min-width: 170px; text-align: center;">October 2026</h2>
                         <button onclick="nextMonth()" class="btn btn-secondary btn-sm">Next &rarr;</button>
-                        <button onclick="goToScheduleStart()" class="btn btn-sm" style="background: var(--primary-light); color: var(--primary);">Event Month</button>
+                        <button onclick="goToScheduleStart()" class="btn btn-sm" style="background: var(--primary-light); color: var(--primary-text);">Event Month</button>
                         <button onclick="goToToday()" class="btn btn-secondary btn-sm">Today</button>
                     </div>
 
@@ -73,7 +73,7 @@
                 <h3 style="font-size: 1.25rem; font-weight: 800; margin-bottom: 8px;" id="modalEventTitle">Event Title</h3>
                 <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.5; margin-bottom: 16px;" id="modalEventDesc"></p>
 
-                <div style="background: #f8fafc; padding: 15px; border-radius: var(--radius-md); border: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 8px; font-size: 0.86rem; margin-bottom: 18px;">
+                <div style="background: var(--bg-inset); padding: 15px; border-radius: var(--radius-md); border: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 8px; font-size: 0.86rem; margin-bottom: 18px;">
                     <div><strong>Dates:</strong> <span id="modalEventDates">--</span></div>
                     <div><strong>Time:</strong> <span id="modalEventTime">--</span></div>
                     <div><strong>Venue:</strong> <span id="modalEventVenue">--</span></div>

@@ -4,13 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CampusConnect - Pitch a New Event</title>
-    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/styles.css?v=20261222-dark2">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <style>
         .pitch-card {
-            background: #ffffff;
+            background: var(--bg-surface);
             border-radius: var(--radius-xl);
             border: 1px solid var(--border-color);
             padding: clamp(18px, 4vw, 32px);
@@ -40,7 +40,7 @@
         .form-section-title {
             font-size: 0.84rem;
             font-weight: 700;
-            color: var(--primary);
+            color: var(--primary-text);
             text-transform: uppercase;
             letter-spacing: 0.06em;
             margin: 22px 0 14px;
@@ -126,7 +126,7 @@
                         </div>
                     </div>
 
-                    <div id="groupSettingsBox" style="display: none; background: #f8fafc; padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border-color); margin-bottom: 18px;">
+                    <div id="groupSettingsBox" style="display: none; background: var(--bg-inset); padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border-color); margin-bottom: 18px;">
                         <div style="font-weight: 700; font-size: 0.88rem; margin-bottom: 10px; color: var(--text-main);">
                             Team Formation Limits
                         </div>
@@ -202,7 +202,7 @@
                         <input type="tel" id="organizerPhone" class="form-control" required placeholder="10-digit phone number">
                     </div>
 
-                    <div id="pitchValidationError" style="display: none; margin-top: 12px; padding: 12px 14px; border-radius: var(--radius-md); background: var(--danger-light); border: 1px solid #fecaca; color: #991b1b; font-size: 0.84rem; font-weight: 600;"></div>
+                    <div id="pitchValidationError" style="display: none; margin-top: 12px; padding: 12px 14px; border-radius: var(--radius-md); background: var(--danger-light); border: 1px solid var(--danger-border); color: var(--danger-emphasis); font-size: 0.84rem; font-weight: 600;"></div>
 
                     <button type="submit" id="submitPitchBtn" class="btn btn-primary btn-block btn-lg" style="margin-top: 12px;">
                         Submit Pitch for Review
@@ -215,7 +215,7 @@
     <div class="modal-overlay" id="pitchSuccessModal">
         <div class="modal-card">
             <div class="modal-header">
-                <h3 style="color: var(--success);">Pitch Submitted</h3>
+                <h3 style="color: var(--success-text);">Pitch Submitted</h3>
             </div>
             <div class="modal-body" style="text-align: center; padding: 30px 24px;">
                 <h4 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 8px;" id="modalPitchTitle">Your Event</h4>

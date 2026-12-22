@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CampusConnect - Reserve Event Spot</title>
-    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/styles.css?v=20261222-dark2">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -24,7 +24,7 @@
         }
 
         .booking-card {
-            background: #ffffff;
+            background: var(--bg-surface);
             border-radius: var(--radius-xl);
             border: 1px solid var(--border-color);
             padding: 28px 30px;
@@ -125,7 +125,7 @@
                             <input type="text" id="collegeDetails" class="form-control" required placeholder="e.g. School of Technology">
                         </div>
 
-                        <div class="form-row" style="background: #f8fafc; padding: 15px; border-radius: var(--radius-md); border: 1px solid var(--border-color); margin-bottom: 22px;">
+                        <div class="form-row" style="background: var(--bg-inset); padding: 15px; border-radius: var(--radius-md); border: 1px solid var(--border-color); margin-bottom: 22px;">
                             <div class="form-group" style="margin-bottom: 0;">
                                 <label for="bookingType">Pass Format</label>
                                 <select id="bookingType" class="form-control" onchange="handleTypeChange()">
@@ -151,7 +151,7 @@
     <div class="modal-overlay" id="successModal">
         <div class="modal-card">
             <div class="modal-header">
-                <h3 style="color: var(--success);">Spot Confirmed</h3>
+                <h3 style="color: var(--success-text);">Spot Confirmed</h3>
             </div>
             <div class="modal-body" style="text-align: center; padding: 30px 24px;">
                 <h4 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 8px;" id="modalEventTitle">Event Title</h4>
@@ -160,7 +160,7 @@
                 </p>
                 <div style="background: var(--bg-subtle); padding: 14px; border-radius: var(--radius-md); margin-bottom: 22px;">
                     <div style="font-size: 0.74rem; color: var(--text-muted); text-transform: uppercase;">Ticket Pass ID</div>
-                    <div class="mono" style="font-size: 1.35rem; font-weight: 800; color: var(--primary); margin-top: 2px;" id="modalTicketId">
+                    <div class="mono" style="font-size: 1.35rem; font-weight: 800; color: var(--primary-text); margin-top: 2px;" id="modalTicketId">
                         TKT-000000
                     </div>
                 </div>
