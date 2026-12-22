@@ -2971,3 +2971,45 @@ body.cc-auth-checking > #campusBotSlot {
   background-color: var(--bg-surface) !important;
   border-color: var(--border-strong) !important;
 }
+
+/* Dark mode: keep shared notifications, dialogs and CampusBot readable. */
+:root[data-theme="dark"] .notif-item {
+  --text-light: var(--text-muted);
+  border-bottom-color: var(--border-color);
+}
+
+:root[data-theme="dark"] .notif-item.unread {
+  background-color: var(--bg-subtle);
+}
+
+:root[data-theme="dark"] .notif-dropdown-header button {
+  --primary: #93c5fd;
+}
+
+:root[data-theme="dark"] .form-control:focus {
+  border-color: #93c5fd !important;
+}
+
+:root[data-theme="dark"] .form-control::placeholder,
+:root[data-theme="dark"] .campus-bot-input-row input::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+
+:root[data-theme="dark"] .campus-bot-input-row input {
+  background-color: var(--bg-subtle);
+}
+
+:root[data-theme="dark"] .campus-bot-input-row input:focus {
+  border-color: #93c5fd;
+}
+
+:root[data-theme="dark"] .campus-bot-quick-prompts button:hover {
+  background-color: #23314f;
+  color: #93c5fd;
+}
+
+:root[data-theme="dark"] .bot-action-link:not(:hover) {
+  color: #93c5fd;
+  border-color: var(--border-strong);
+}
