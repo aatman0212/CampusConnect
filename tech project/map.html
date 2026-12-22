@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CampusConnect - Campus Venues</title>
-    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/styles.css?v=20261222-dark2">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -32,22 +32,22 @@
         <main class="content-container">
             <!-- Dynamic Venue Stats -->
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-bottom: 22px;">
-                <div style="background: #ffffff; border-radius: var(--radius-md); border: 1px solid var(--border-color); padding: 16px; display: flex; align-items: center; gap: 14px;">
-                    <div id="statIconZones" style="width: 42px; height: 42px; border-radius: 10px; background: #eff6ff; color: #2563eb; display: flex; align-items: center; justify-content: center;"></div>
+                <div style="background: var(--bg-surface); border-radius: var(--radius-md); border: 1px solid var(--border-color); padding: 16px; display: flex; align-items: center; gap: 14px;">
+                    <div id="statIconZones" style="width: 42px; height: 42px; border-radius: 10px; background: var(--primary-light); color: var(--primary-text); display: flex; align-items: center; justify-content: center;"></div>
                     <div>
                         <div id="statZonesVal" style="font-size: 1.25rem; font-weight: 800; color: var(--text-main);">--</div>
                         <div style="font-size: 0.76rem; color: var(--text-muted);">Campus Event Venues</div>
                     </div>
                 </div>
-                <div style="background: #ffffff; border-radius: var(--radius-md); border: 1px solid var(--border-color); padding: 16px; display: flex; align-items: center; gap: 14px;">
-                    <div id="statIconLive" style="width: 42px; height: 42px; border-radius: 10px; background: #fef2f2; color: #dc2626; display: flex; align-items: center; justify-content: center;"></div>
+                <div style="background: var(--bg-surface); border-radius: var(--radius-md); border: 1px solid var(--border-color); padding: 16px; display: flex; align-items: center; gap: 14px;">
+                    <div id="statIconLive" style="width: 42px; height: 42px; border-radius: 10px; background: var(--danger-light); color: var(--danger-text); display: flex; align-items: center; justify-content: center;"></div>
                     <div>
-                        <div id="statLiveVal" style="font-size: 1.25rem; font-weight: 800; color: #dc2626;">--</div>
+                        <div id="statLiveVal" style="font-size: 1.25rem; font-weight: 800; color: var(--danger-text);">--</div>
                         <div id="statLiveSub" style="font-size: 0.76rem; color: var(--text-muted);">Currently hosting</div>
                     </div>
                 </div>
-                <div style="background: #ffffff; border-radius: var(--radius-md); border: 1px solid var(--border-color); padding: 16px; display: flex; align-items: center; gap: 14px;">
-                    <div id="statIconCap" style="width: 42px; height: 42px; border-radius: 10px; background: #ecfdf5; color: #059669; display: flex; align-items: center; justify-content: center;"></div>
+                <div style="background: var(--bg-surface); border-radius: var(--radius-md); border: 1px solid var(--border-color); padding: 16px; display: flex; align-items: center; gap: 14px;">
+                    <div id="statIconCap" style="width: 42px; height: 42px; border-radius: 10px; background: var(--success-light); color: var(--success-text); display: flex; align-items: center; justify-content: center;"></div>
                     <div>
                         <div id="statCapVal" style="font-size: 1.25rem; font-weight: 800; color: var(--text-main);">--</div>
                         <div style="font-size: 0.76rem; color: var(--text-muted);">Combined Seat Capacity</div>
@@ -267,7 +267,7 @@
             content.innerHTML = `
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px; margin-bottom: 18px;">
                     <div style="display: flex; align-items: center; gap: 12px;">
-                        <div style="width: 44px; height: 44px; border-radius: 10px; background: var(--primary-light); color: var(--primary); display: flex; align-items: center; justify-content: center;">
+                        <div style="width: 44px; height: 44px; border-radius: 10px; background: var(--primary-light); color: var(--primary-text); display: flex; align-items: center; justify-content: center;">
                             ${Store.icon(venue.iconName || 'building', 'cc-icon-lg')}
                         </div>
                         <div>
@@ -291,7 +291,7 @@
                 <p style="font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 18px;">${Store.escapeHtml(venue.description)}</p>
 
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px;">
-                    <div style="background: #f8fafc; border-radius: var(--radius-md); padding: 16px; border: 1px solid var(--border-color);">
+                    <div style="background: var(--bg-inset); border-radius: var(--radius-md); padding: 16px; border: 1px solid var(--border-color);">
                         <div style="font-size: 0.76rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px;">
                             Current Headcount
                         </div>
@@ -308,13 +308,13 @@
                         </div>
                     </div>
 
-                    <div style="background: #f8fafc; border-radius: var(--radius-md); padding: 16px; border: 1px solid var(--border-color);">
+                    <div style="background: var(--bg-inset); border-radius: var(--radius-md); padding: 16px; border: 1px solid var(--border-color);">
                         <div style="font-size: 0.76rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 10px;">
                             Venue Facilities
                         </div>
                         <div style="display: flex; flex-wrap: wrap; gap: 7px;">
                             ${venue.amenities.map(a => `
-                                <span style="background: #ffffff; border: 1px solid var(--border-color); padding: 4px 10px; border-radius: var(--radius-full); font-size: 0.76rem; font-weight: 600; color: var(--text-secondary);">
+                                <span style="background: var(--bg-surface); border: 1px solid var(--border-color); padding: 4px 10px; border-radius: var(--radius-full); font-size: 0.76rem; font-weight: 600; color: var(--text-secondary);">
                                     ${Store.escapeHtml(a)}
                                 </span>
                             `).join('')}
