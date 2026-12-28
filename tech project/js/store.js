@@ -179,6 +179,12 @@ const Store = (function () {
       liveStageEndTime: r.live_stage_end_time || null,
       creatorId: r.creator_id || null,
       creatorEmail: r.creator_email || '',
+      agenda: Array.isArray(r.agenda) ? r.agenda : [],
+      highlights: Array.isArray(r.highlights) ? r.highlights : [],
+      eligibility: r.eligibility || 'Open to all university students with a valid student ID.',
+      rules: Array.isArray(r.rules) ? r.rules : [],
+      prizes: r.prizes || '',
+      registrationDeadline: r.registration_deadline || '',
       createdAt: r.created_at
     };
   }
@@ -614,6 +620,7 @@ const Store = (function () {
         return { saved: true, count: state.savedEventIds.length, error: error.message };
       }
       state.savedEventIds = state.savedEventIds.filter((id) => id !== eventId);
+      refreshSidebarSavedBadge();
       notifyChange('saved');
       return { saved: false, count: state.savedEventIds.length };
     } else {
@@ -624,6 +631,7 @@ const Store = (function () {
         return { saved: false, count: state.savedEventIds.length, error: error.message };
       }
       state.savedEventIds = Array.from(new Set([...state.savedEventIds, eventId]));
+      refreshSidebarSavedBadge();
       notifyChange('saved');
       return { saved: true, count: state.savedEventIds.length };
     }
@@ -1844,9 +1852,11 @@ const Store = (function () {
     const user = getCurrentUser();
     const isAdmin = user && user.role === 'admin';
     const pendingCount = state.pendingEvents.length;
+    const savedCount = state.savedEventIds.length;
 
     const navItems = [
       { key: 'home', label: 'Explore Events', iconName: 'compass', href: 'index.html' },
+      { key: 'saved', label: 'Saved Events', iconName: 'bookmark', href: 'my_events.html?tab=saved', badge: savedCount > 0 ? savedCount : null, badgeId: 'sidebarSavedBadge' },
       { key: 'map', label: 'Campus Venues', iconName: 'map', href: 'map.html' },
       { key: 'group', label: 'Squad Matcher', iconName: 'users', href: 'find_group.html' },
       { key: 'my-events', label: 'My Passes & Pitches', iconName: 'ticket', href: 'my_events.html' },
@@ -1859,7 +1869,10 @@ const Store = (function () {
       <a href="${item.href}" class="nav-link ${activeKey === item.key ? 'active' : ''}">
         <span class="icon">${icon(item.iconName)}</span>
         <span>${item.label}</span>
-        ${item.badge ? `<span class="nav-badge ${item.badge === 'LIVE' ? 'live-pulsing' : 'danger'}">${item.badge === 'LIVE' ? '<span class="live-dot" style="background:#fff;"></span>LIVE' : item.badge}</span>` : ''}
+        ${item.badgeId
+          ? `<span class="nav-badge" id="${item.badgeId}" style="${item.badge ? '' : 'display:none;'}">${item.badge || 0}</span>`
+          : (item.badge ? `<span class="nav-badge ${item.badge === 'LIVE' ? 'live-pulsing' : 'danger'}">${item.badge === 'LIVE' ? '<span class="live-dot" style="background:#fff;"></span>LIVE' : item.badge}</span>` : '')
+        }
       </a>
     `).join('');
 
@@ -1968,7 +1981,16 @@ const Store = (function () {
     }
   }
 
-  function showToast(message, type = 'info') {
+  function refreshSidebarSavedBadge() {
+    if (typeof document === 'undefined') return;
+    const badge = document.getElementById('sidebarSavedBadge');
+    if (!badge) return;
+    const count = state.savedEventIds.length;
+    badge.textContent = String(count);
+    badge.style.display = count > 0 ? '' : 'none';
+  }
+
+  function showToast(message, type = 'info', action = null) {
     let container = document.getElementById('toastContainer');
     if (!container) {
       container = document.createElement('div');
@@ -1979,9 +2001,14 @@ const Store = (function () {
     toast.className = `toast ${type}`;
     const iconHtml = type === 'success' ? icon('check') : type === 'error' ? icon('alert') : icon('info');
     const color = type === 'success' ? 'var(--success)' : type === 'error' ? 'var(--danger)' : 'var(--primary)';
+    const actionHtml = action && action.label && action.href
+      ? `<a href="${escapeHtml(action.href)}" style="color: var(--primary-text); font-weight: 700; text-decoration: underline; margin-left: 6px; white-space: nowrap;">${escapeHtml(action.label)}</a>`
+      : '';
     toast.innerHTML = `
       <span style="color: ${color}; display: flex; align-items: center;">${iconHtml}</span>
-      <div>${escapeHtml(message)}</div>
+      <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 4px;">
+        <span>${escapeHtml(message)}</span>${actionHtml}
+      </div>
     `;
     container.appendChild(toast);
     setTimeout(() => {
@@ -1989,7 +2016,234 @@ const Store = (function () {
       toast.style.transform = 'translateX(12px)';
       toast.style.transition = 'all 0.25s ease';
       setTimeout(() => toast.remove(), 250);
-    }, 3400);
+    }, action ? 5000 : 3400);
+  }
+
+  // --- Shared Rich Event Details Renderer & Modal ---
+  function renderEventDetailsSection(evt) {
+    if (!evt) return '';
+    const venueObj = getVenueById(evt.venueId) || state.venues.find((v) => v.name && evt.venue && v.name.toLowerCase() === evt.venue.toLowerCase()) || null;
+    const spotsPct = evt.capacity > 0 ? Math.round(((evt.capacity - evt.spots) / evt.capacity) * 100) : 0;
+    const isSoldOut = evt.spots <= 0;
+    const dateRange = `${escapeHtml(evt.startDate || 'TBD')}${evt.endDate && evt.endDate !== evt.startDate ? ' to ' + escapeHtml(evt.endDate) : ''}`;
+    const formatText = evt.eventType === 'Group'
+      ? `Group (${escapeHtml(evt.groupRange || `${evt.minGroupSize || 2}-${evt.maxGroupSize || 5}`)} members)`
+      : 'Solo Entry (1 person)';
+
+    const agendaItems = Array.isArray(evt.agenda) && evt.agenda.length > 0
+      ? `<ul class="cc-detail-list">${evt.agenda.map((a) => `<li>${escapeHtml(a)}</li>`).join('')}</ul>`
+      : `<p class="cc-detail-empty">Full schedule will be shared by the organizer prior to kickoff.</p>`;
+
+    const highlightItems = Array.isArray(evt.highlights) && evt.highlights.length > 0
+      ? `<div class="cc-detail-chips">${evt.highlights.map((h) => `<span class="cc-detail-chip">${icon('check', 'cc-icon-sm')} ${escapeHtml(h)}</span>`).join('')}</div>`
+      : '';
+
+    const ruleItems = Array.isArray(evt.rules) && evt.rules.length > 0
+      ? `<ul class="cc-detail-list">${evt.rules.map((r) => `<li>${escapeHtml(r)}</li>`).join('')}</ul>`
+      : '';
+
+    const amenitiesHtml = venueObj && Array.isArray(venueObj.amenities) && venueObj.amenities.length > 0
+      ? `<div class="cc-detail-chips">${venueObj.amenities.map((a) => `<span class="cc-detail-chip muted">${escapeHtml(a)}</span>`).join('')}</div>`
+      : '';
+
+    return `
+      <div class="cc-event-detail-body">
+        <p class="cc-detail-description">${escapeHtml(evt.description || '')}</p>
+
+        <div class="cc-detail-meta-grid">
+          <div class="cc-detail-meta-item">
+            <span class="cc-detail-meta-label">Dates</span>
+            <span class="cc-detail-meta-val">${dateRange}</span>
+          </div>
+          <div class="cc-detail-meta-item">
+            <span class="cc-detail-meta-label">Start Time</span>
+            <span class="cc-detail-meta-val">${escapeHtml(evt.time || 'TBD')}</span>
+          </div>
+          <div class="cc-detail-meta-item">
+            <span class="cc-detail-meta-label">Format</span>
+            <span class="cc-detail-meta-val">${formatText}</span>
+          </div>
+          <div class="cc-detail-meta-item">
+            <span class="cc-detail-meta-label">Rating</span>
+            <span class="cc-detail-meta-val">${escapeHtml(String(evt.rating || '5.0'))} &#9733; (${evt.reviewCount || 0} review${(evt.reviewCount || 0) === 1 ? '' : 's'})</span>
+          </div>
+          <div class="cc-detail-meta-item">
+            <span class="cc-detail-meta-label">Venue</span>
+            <span class="cc-detail-meta-val">${escapeHtml(evt.venue || 'Campus Venue')}${venueObj ? ` &middot; Floor ${venueObj.floor}, ${escapeHtml(venueObj.zone)}` : ''}</span>
+          </div>
+          <div class="cc-detail-meta-item">
+            <span class="cc-detail-meta-label">Registration</span>
+            <span class="cc-detail-meta-val">${escapeHtml(evt.registrationDeadline || 'Open until capacity fills')}</span>
+          </div>
+        </div>
+
+        <div class="spots-progress-box" style="margin: 14px 0;">
+          <div class="spots-text-row">
+            <span style="color: ${evt.spots <= 10 ? 'var(--danger)' : 'var(--text-main)'}; font-weight: 700;">
+              ${isSoldOut ? 'Sold Out — No spots remaining' : `${evt.spots} of ${evt.capacity} spots remaining`}
+            </span>
+            <span style="color: var(--text-muted); font-size: 0.74rem;">${spotsPct}% booked</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-bar-fill ${evt.spots <= 10 ? 'warning' : ''}" style="width: ${spotsPct}%;"></div>
+          </div>
+        </div>
+
+        ${evt.prizes ? `
+          <div class="cc-detail-block cc-detail-prizes">
+            <h4>${icon('trophy', 'cc-icon-sm')} Prizes &amp; Recognition</h4>
+            <p>${escapeHtml(evt.prizes)}</p>
+          </div>
+        ` : ''}
+
+        <div class="cc-detail-block">
+          <h4>${icon('calendar', 'cc-icon-sm')} Schedule &amp; Agenda</h4>
+          ${agendaItems}
+        </div>
+
+        ${highlightItems ? `
+          <div class="cc-detail-block">
+            <h4>${icon('sparkles', 'cc-icon-sm')} What&rsquo;s Included</h4>
+            ${highlightItems}
+          </div>
+        ` : ''}
+
+        <div class="cc-detail-block">
+          <h4>${icon('users', 'cc-icon-sm')} Eligibility</h4>
+          <p class="cc-detail-text">${escapeHtml(evt.eligibility || 'Open to all university students with a valid student ID.')}</p>
+        </div>
+
+        ${ruleItems ? `
+          <div class="cc-detail-block">
+            <h4>${icon('shield', 'cc-icon-sm')} Rules &amp; What to Bring</h4>
+            ${ruleItems}
+          </div>
+        ` : ''}
+
+        ${venueObj ? `
+          <div class="cc-detail-block">
+            <h4>${icon('pin', 'cc-icon-sm')} Venue Facilities &amp; Directions (${venueObj.walkMins} min walk from Plaza)</h4>
+            ${amenitiesHtml}
+            ${Array.isArray(venueObj.directions) && venueObj.directions.length ? `<ol class="cc-detail-list" style="margin-top: 8px;">${venueObj.directions.map((d) => `<li>${escapeHtml(d)}</li>`).join('')}</ol>` : ''}
+          </div>
+        ` : ''}
+
+        <div class="cc-detail-block cc-detail-organizer">
+          <h4>${icon('building', 'cc-icon-sm')} Organizer &amp; Contact</h4>
+          <div style="display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.85rem; color: var(--text-secondary);">
+            <span><strong>${escapeHtml(evt.organizer || 'Campus Society')}</strong></span>
+            ${evt.contact ? `<a href="mailto:${escapeHtml(evt.contact)}" style="color: var(--primary-text); font-weight: 600;">${escapeHtml(evt.contact)}</a>` : ''}
+            ${evt.phone ? `<a href="tel:${escapeHtml(evt.phone)}" class="mono" style="color: var(--primary-text); font-weight: 600;">${escapeHtml(evt.phone)}</a>` : ''}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function ensureEventDetailsModal() {
+    if (typeof document === 'undefined') return null;
+    let modal = document.getElementById('ccEventDetailsModal');
+    if (modal) return modal;
+    modal = document.createElement('div');
+    modal.id = 'ccEventDetailsModal';
+    modal.className = 'modal-overlay';
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeEventDetailsModal();
+    });
+    document.body.appendChild(modal);
+    return modal;
+  }
+
+  function closeEventDetailsModal() {
+    if (typeof document === 'undefined') return;
+    const modal = document.getElementById('ccEventDetailsModal');
+    if (modal) modal.classList.remove('active');
+  }
+
+  async function toggleModalSave(eventId) {
+    const res = await toggleSavedEvent(eventId);
+    if (res.requiresAuth) {
+      closeEventDetailsModal();
+      showToast(res.message || 'Please sign in to save events.', 'info');
+      window.location.href = `login.html?redirect=${encodeURIComponent(window.location.pathname.split('/').pop() || 'index.html')}&reason=auth_required`;
+      return;
+    }
+    if (res.error) {
+      showToast(res.error, 'error');
+      return;
+    }
+    const evt = getEventById(eventId);
+    const title = evt ? evt.title : 'Event';
+    if (res.saved) {
+      showToast(`Saved "${title}".`, 'success', { label: 'View Saved →', href: 'my_events.html?tab=saved' });
+    } else {
+      showToast(`Removed "${title}" from saved.`, 'info');
+    }
+    const btn = document.getElementById('ccDetailSaveBtn');
+    if (btn) {
+      btn.classList.toggle('saved', res.saved);
+      btn.innerHTML = `${icon('bookmark', 'cc-icon-sm')} ${res.saved ? 'Saved' : 'Save Event'}`;
+    }
+    notifyChange('saved');
+  }
+
+  function openEventDetailsModal(eventId) {
+    const evt = getEventById(eventId);
+    if (!evt) return;
+    const modal = ensureEventDetailsModal();
+    if (!modal) return;
+    const realIndex = state.approvedEvents.findIndex((e) => e.id === evt.id);
+    const isSoldOut = evt.spots <= 0 || isEventPast(evt);
+    const isSaved = isEventSaved(evt.id);
+
+    modal.innerHTML = `
+      <div class="modal-card cc-event-detail-modal">
+        <div class="modal-header" style="align-items: flex-start; gap: 12px;">
+          <div>
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px;">
+              <span class="badge badge-info">${escapeHtml((evt.category || 'Event').toUpperCase())}</span>
+              <span class="badge ${evt.eventType === 'Group' ? 'badge-group' : 'badge-solo'}">
+                ${evt.eventType === 'Group' ? `Group (${escapeHtml(evt.groupRange || '2-5')})` : 'Solo Entry'}
+              </span>
+              ${evt.isLiveNow ? `<span class="badge badge-danger">LIVE NOW</span>` : ''}
+            </div>
+            <h3 style="font-size: 1.28rem; font-weight: 800; line-height: 1.25;">${escapeHtml(evt.title)}</h3>
+          </div>
+          <span class="modal-close-btn" onclick="Store.closeEventDetailsModal()" role="button" aria-label="Close">&times;</span>
+        </div>
+        <div class="modal-body" style="max-height: 68vh; overflow-y: auto;">
+          ${renderEventDetailsSection(evt)}
+        </div>
+        <div class="modal-footer" style="flex-wrap: wrap; justify-content: space-between;">
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            ${evt.status === 'approved' ? `
+              <button type="button" id="ccDetailSaveBtn" class="btn btn-secondary btn-sm btn-bookmark ${isSaved ? 'saved' : ''}" onclick="Store.toggleModalSave('${escapeHtml(evt.id)}')">
+                ${icon('bookmark', 'cc-icon-sm')} ${isSaved ? 'Saved' : 'Save Event'}
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="Store.shareEvent(${realIndex >= 0 ? realIndex : 0}, '${escapeHtml(evt.title).replace(/'/g, "\\'")}')">
+                ${icon('share', 'cc-icon-sm')} Share
+              </button>
+              <a href="${getGoogleCalendarUrl(evt)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">
+                ${icon('calendar', 'cc-icon-sm')} Google Calendar
+              </a>
+            ` : ''}
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            ${evt.status === 'approved' && evt.eventType === 'Group' && realIndex >= 0 ? `
+              <a href="find_group.html?event=${realIndex}" class="btn btn-secondary btn-sm">
+                ${icon('users', 'cc-icon-sm')} Squads
+              </a>
+            ` : ''}
+            ${evt.status === 'approved' && !isSoldOut && realIndex >= 0 ? `
+              <a href="book.html?event=${realIndex}" class="btn btn-primary btn-sm">
+                ${icon('ticket', 'cc-icon-sm')} Book Spot
+              </a>
+            ` : `<button type="button" class="btn btn-secondary btn-sm" onclick="Store.closeEventDetailsModal()">Close</button>`}
+          </div>
+        </div>
+      </div>
+    `;
+    modal.classList.add('active');
   }
 
   // --- Interactive Click Ripple, 3D Card Tilt & Micro-Animations ---
@@ -2167,7 +2421,12 @@ const Store = (function () {
     isEventSaved,
     toggleSavedEvent,
     getSavedEvents,
-    shareEvent
+    shareEvent,
+    refreshSidebarSavedBadge,
+    renderEventDetailsSection,
+    openEventDetailsModal,
+    closeEventDetailsModal,
+    toggleModalSave
   };
 })();
 

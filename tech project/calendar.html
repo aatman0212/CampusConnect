@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CampusConnect - Campus Calendar</title>
-    <link rel="stylesheet" href="css/styles.css?v=20261222-dark2">
+    <link rel="stylesheet" href="css/styles.css?v=20261228-details">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -95,8 +95,9 @@
                     </div>
                 </div>
             </div>
-            <div class="modal-footer">
+            <div class="modal-footer" style="flex-wrap: wrap;">
                 <button type="button" class="btn btn-secondary" onclick="closeEventModal()">Close</button>
+                <button type="button" class="btn btn-secondary" onclick="if (selectedEvent) { closeEventModal(); Store.openEventDetailsModal(selectedEvent.id); }">Full Info &amp; Agenda</button>
                 <a id="btnBookFromCalendar" class="btn btn-primary">Book Spot Now</a>
             </div>
         </div>
@@ -105,9 +106,9 @@
     <div id="campusBotSlot"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="js/supabase-config.js?v=20261228-db"></script>
-    <script src="js/store.js?v=20261228-db"></script>
-    <script src="js/auth.js?v=20261228-db"></script>
+    <script src="js/supabase-config.js?v=20261228-details"></script>
+    <script src="js/store.js?v=20261228-details"></script>
+    <script src="js/auth.js?v=20261228-details"></script>
     <script>
         document.getElementById('sidebarElement').innerHTML = Store.renderSidebar('calendar');
         document.getElementById('notifWidgetSlot').innerHTML = Store.renderTopBarNotificationWidget();

@@ -163,6 +163,12 @@ create table if not exists public.events (
   live_stage_end_time timestamptz,
   creator_id uuid references auth.users(id) on delete set null,
   creator_email text,
+  agenda text[] not null default '{}',
+  highlights text[] not null default '{}',
+  eligibility text not null default 'Open to all university students with a valid student ID.',
+  rules text[] not null default '{}',
+  prizes text not null default '',
+  registration_deadline text not null default '',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );

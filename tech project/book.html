@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CampusConnect - Reserve Event Spot</title>
-    <link rel="stylesheet" href="css/styles.css?v=20261222-dark2">
+    <link rel="stylesheet" href="css/styles.css?v=20261228-details">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -81,6 +81,14 @@
                         <div><strong>Organizer:</strong> <span id="eventOrganizer">--</span></div>
                     </div>
                 </div>
+
+                <details class="cc-inline-event-details" id="fullEventDetailsBox" open>
+                    <summary>
+                        <span>Full Event Info, Schedule, Prizes &amp; Rules</span>
+                        <span style="font-size: 0.78rem; color: var(--primary-text); font-weight: 600;">Toggle</span>
+                    </summary>
+                    <div id="fullEventDetailsContent"></div>
+                </details>
 
                 <div class="booking-card">
                     <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 4px;">Attendee Registration</h3>
@@ -176,9 +184,9 @@
     <div id="campusBotSlot"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="js/supabase-config.js?v=20261228-db"></script>
-    <script src="js/store.js?v=20261228-db"></script>
-    <script src="js/auth.js?v=20261228-db"></script>
+    <script src="js/supabase-config.js?v=20261228-details"></script>
+    <script src="js/store.js?v=20261228-details"></script>
+    <script src="js/auth.js?v=20261228-details"></script>
     <script>
         document.getElementById('sidebarElement').innerHTML = Store.renderSidebar('home');
         document.getElementById('notifWidgetSlot').innerHTML = Store.renderTopBarNotificationWidget();
@@ -232,6 +240,11 @@
             document.getElementById('eventTime').textContent = eventData.time || 'TBD';
             document.getElementById('eventVenue').textContent = eventData.venue || 'Campus Auditorium';
             document.getElementById('eventOrganizer').textContent = eventData.organizer || 'Campus Society';
+
+            const fullBox = document.getElementById('fullEventDetailsContent');
+            if (fullBox) {
+                fullBox.innerHTML = Store.renderEventDetailsSection(eventData);
+            }
 
             if (eventData.eventType === 'Group') {
                 badgeFormat.textContent = `Group Event (${minG}-${maxG} members)`;

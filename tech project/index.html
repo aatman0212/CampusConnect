@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CampusConnect - Discover Campus Events</title>
-    <link rel="stylesheet" href="css/styles.css?v=20261222-dark2">
+    <link rel="stylesheet" href="css/styles.css?v=20261228-details">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -23,6 +23,9 @@
             </div>
             <div class="top-bar-actions">
                 <div id="notifWidgetSlot"></div>
+                <a href="my_events.html?tab=saved" class="btn btn-secondary btn-sm" id="topSavedBtn" title="View all saved events">
+                    Saved
+                </a>
                 <a href="new_event.html" class="btn btn-primary btn-sm" id="pitchHeaderBtn">
                     + Pitch Event
                 </a>
@@ -78,13 +81,18 @@
                         </select>
                     </div>
                 </div>
+
+                <div id="savedFilterBanner" class="cc-saved-banner" style="display: none;">
+                    <span>Showing your bookmarked events. Manage all saved events anytime from <strong>Saved Events</strong> in the sidebar.</span>
+                    <a href="my_events.html?tab=saved" class="btn btn-primary btn-sm">Open Saved Events &rarr;</a>
+                </div>
             </section>
 
             <div id="eventsGrid" class="events-grid"></div>
 
             <div id="noEventsMessage" style="display: none; text-align: center; padding: 56px 20px; background: var(--bg-surface); border-radius: var(--radius-lg); border: 1px dashed var(--border-strong); margin-top: 20px;">
-                <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 6px;">No events match your filter</h3>
-                <p style="color: var(--text-muted); margin-bottom: 18px; font-size: 0.9rem;">Try clearing your search query or switching categories.</p>
+                <h3 id="noEventsTitle" style="font-size: 1.15rem; font-weight: 700; margin-bottom: 6px;">No events match your filter</h3>
+                <p id="noEventsDesc" style="color: var(--text-muted); margin-bottom: 18px; font-size: 0.9rem;">Try clearing your search query or switching categories.</p>
                 <button onclick="resetFilters()" class="btn btn-secondary btn-sm">Clear All Filters</button>
             </div>
         </main>
@@ -93,9 +101,9 @@
     <div id="campusBotSlot"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="js/supabase-config.js?v=20261228-db"></script>
-    <script src="js/store.js?v=20261228-db"></script>
-    <script src="js/auth.js?v=20261228-db"></script>
+    <script src="js/supabase-config.js?v=20261228-details"></script>
+    <script src="js/store.js?v=20261228-details"></script>
+    <script src="js/auth.js?v=20261228-details"></script>
     <script>
         document.getElementById('sidebarElement').innerHTML = Store.renderSidebar('home');
         document.getElementById('notifWidgetSlot').innerHTML = Store.renderTopBarNotificationWidget();
@@ -129,11 +137,21 @@
 
         function updateSavedPill() {
             const btn = document.getElementById('savedOnlyBtn');
-            if (!btn) return;
+            const topBtn = document.getElementById('topSavedBtn');
+            const banner = document.getElementById('savedFilterBanner');
             const count = Store.getSavedEventIds().length;
-            btn.innerHTML = `${Store.icon('bookmark', 'cc-icon-sm')} Saved (${count})`;
-            btn.classList.toggle('active', savedOnly);
-            btn.setAttribute('aria-pressed', String(savedOnly));
+            if (btn) {
+                btn.innerHTML = `${Store.icon('bookmark', 'cc-icon-sm')} Saved (${count})`;
+                btn.classList.toggle('active', savedOnly);
+                btn.setAttribute('aria-pressed', String(savedOnly));
+            }
+            if (topBtn) {
+                topBtn.innerHTML = `${Store.icon('bookmark', 'cc-icon-sm')} Saved${count > 0 ? ` (${count})` : ''}`;
+            }
+            if (banner) {
+                banner.style.display = savedOnly ? 'flex' : 'none';
+            }
+            Store.refreshSidebarSavedBadge();
         }
 
         function toggleSavedFilter() {
@@ -156,7 +174,11 @@
                 Store.showToast(res.error, 'error');
                 return;
             }
-            Store.showToast(res.saved ? `Saved "${evt.title}".` : `Removed "${evt.title}" from saved.`, 'info');
+            if (res.saved) {
+                Store.showToast(`Saved "${evt.title}".`, 'success', { label: 'View Saved →', href: 'my_events.html?tab=saved' });
+            } else {
+                Store.showToast(`Removed "${evt.title}" from saved.`, 'info');
+            }
             updateSavedPill();
             renderEvents();
         }
@@ -171,6 +193,8 @@
             const events = Store.getApprovedEvents();
             const grid = document.getElementById('eventsGrid');
             const noMsg = document.getElementById('noEventsMessage');
+            const noTitle = document.getElementById('noEventsTitle');
+            const noDesc = document.getElementById('noEventsDesc');
             updateSavedPill();
 
             if (isLoadingDb && events.length === 0) {
@@ -197,6 +221,13 @@
             grid.innerHTML = '';
 
             if (filtered.length === 0) {
+                if (savedOnly && Store.getSavedEventIds().length === 0) {
+                    if (noTitle) noTitle.textContent = 'No saved events yet';
+                    if (noDesc) noDesc.textContent = 'Click Save on any event card to bookmark it here and access it anytime from Saved Events in the sidebar.';
+                } else {
+                    if (noTitle) noTitle.textContent = 'No events match your filter';
+                    if (noDesc) noDesc.textContent = 'Try clearing your search query or switching categories.';
+                }
                 noMsg.style.display = 'block';
                 return;
             }
@@ -224,7 +255,9 @@
 
                     <div class="card-body">
                         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; gap: 8px;">
-                            <h3 class="card-title" style="margin-bottom: 0;">${Store.escapeHtml(event.title)}</h3>
+                            <h3 class="card-title" style="margin-bottom: 0;">
+                                <button type="button" class="card-title-btn" onclick="Store.openEventDetailsModal('${Store.escapeHtml(event.id)}')">${Store.escapeHtml(event.title)}</button>
+                            </h3>
                             <a href="reviews.html" title="View Reviews" style="display: inline-flex; align-items: center; gap: 3px; font-size: 0.78rem; font-weight: 700; color: #b45309; background: #fffbeb; padding: 2px 7px; border-radius: 99px; white-space: nowrap;">
                                 ${Store.icon('star', 'cc-icon-sm')} ${event.rating || '5.0'}
                             </a>
@@ -248,6 +281,11 @@
                                 <span class="icon">${Store.icon('building', 'cc-icon-sm')}</span>
                                 <span>${Store.escapeHtml(event.organizer)}</span>
                             </div>
+                            ${event.prizes ? `
+                            <div class="card-meta-item">
+                                <span class="icon">${Store.icon('trophy', 'cc-icon-sm')}</span>
+                                <span style="color: var(--text-main); font-weight: 600;">${Store.escapeHtml(event.prizes.split('·')[0].trim())}</span>
+                            </div>` : ''}
                         </div>
 
                         <div class="spots-progress-box">
@@ -264,13 +302,16 @@
 
                         <div class="card-footer" style="flex-wrap: wrap;">
                             ${!isSoldOut
-                                ? `<a href="book.html?event=${realIndex}" class="btn btn-primary btn-sm" style="flex: 1 1 ${event.eventType === 'Group' ? '100%' : '130px'};">
+                                ? `<a href="book.html?event=${realIndex}" class="btn btn-primary btn-sm" style="flex: 1 1 130px;">
                                     ${Store.icon('ticket', 'cc-icon-sm')} Book Spot
                                    </a>`
-                                : `<button disabled class="btn btn-secondary btn-sm" style="flex: 1 1 ${event.eventType === 'Group' ? '100%' : '130px'}; opacity: 0.6; cursor: not-allowed;">
+                                : `<button disabled class="btn btn-secondary btn-sm" style="flex: 1 1 130px; opacity: 0.6; cursor: not-allowed;">
                                     Event Full
                                    </button>`
                             }
+                            <button type="button" onclick="Store.openEventDetailsModal('${Store.escapeHtml(event.id)}')" class="btn btn-secondary btn-sm" style="flex: 1 1 110px;">
+                                ${Store.icon('info', 'cc-icon-sm')} Details
+                            </button>
                             ${event.eventType === 'Group'
                                 ? `<a href="find_group.html?event=${realIndex}" class="btn btn-secondary btn-sm" style="flex: 1 1 100px;" title="Find squad for this event">
                                     ${Store.icon('users', 'cc-icon-sm')} Squads
@@ -329,6 +370,13 @@
         }
 
         renderEvents();
+
+        Store.onChange((scope) => {
+            if (scope === 'saved') {
+                updateSavedPill();
+                renderEvents();
+            }
+        });
 
         (async function syncAuthUi() {
             await Auth.init();

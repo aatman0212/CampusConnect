@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CampusConnect - My Passes &amp; Pitches</title>
-    <link rel="stylesheet" href="css/styles.css?v=20261222-dark2">
+    <title>CampusConnect - My Passes, Pitches &amp; Saved Events</title>
+    <link rel="stylesheet" href="css/styles.css?v=20261228-details">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -117,11 +117,15 @@
     <div id="campusBotSlot"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="js/supabase-config.js?v=20261228-db"></script>
-    <script src="js/store.js?v=20261228-db"></script>
-    <script src="js/auth.js?v=20261228-db"></script>
+    <script src="js/supabase-config.js?v=20261228-details"></script>
+    <script src="js/store.js?v=20261228-details"></script>
+    <script src="js/auth.js?v=20261228-details"></script>
     <script>
-        document.getElementById('sidebarElement').innerHTML = Store.renderSidebar('my-events');
+        const _urlParams = new URLSearchParams(window.location.search);
+        const _initialTab = ['bookings', 'pitches', 'saved'].includes(_urlParams.get('tab')) ? _urlParams.get('tab') : 'bookings';
+        let activeTab = _initialTab;
+
+        document.getElementById('sidebarElement').innerHTML = Store.renderSidebar(activeTab === 'saved' ? 'saved' : 'my-events');
         document.getElementById('notifWidgetSlot').innerHTML = Store.renderTopBarNotificationWidget();
         document.getElementById('campusBotSlot').innerHTML = Store.renderCampusBotFloating();
 
@@ -134,7 +138,9 @@
 
         let currentUser = Store.getCurrentUser();
 
-        function switchDashboardTab(tab) {
+        function switchDashboardTab(tab, updateUrl = true) {
+            const safeTab = ['bookings', 'pitches', 'saved'].includes(tab) ? tab : 'bookings';
+            activeTab = safeTab;
             const bView = document.getElementById('bookingsView');
             const pView = document.getElementById('pitchesView');
             const sView = document.getElementById('savedView');
@@ -142,12 +148,24 @@
             const pTab = document.getElementById('tabPitches');
             const sTab = document.getElementById('tabSaved');
 
-            bView.style.display = tab === 'bookings' ? 'block' : 'none';
-            pView.style.display = tab === 'pitches' ? 'block' : 'none';
-            sView.style.display = tab === 'saved' ? 'block' : 'none';
-            bTab.classList.toggle('active', tab === 'bookings');
-            pTab.classList.toggle('active', tab === 'pitches');
-            sTab.classList.toggle('active', tab === 'saved');
+            bView.style.display = safeTab === 'bookings' ? 'block' : 'none';
+            pView.style.display = safeTab === 'pitches' ? 'block' : 'none';
+            sView.style.display = safeTab === 'saved' ? 'block' : 'none';
+            bTab.classList.toggle('active', safeTab === 'bookings');
+            pTab.classList.toggle('active', safeTab === 'pitches');
+            sTab.classList.toggle('active', safeTab === 'saved');
+
+            document.getElementById('sidebarElement').innerHTML = Store.renderSidebar(safeTab === 'saved' ? 'saved' : 'my-events');
+
+            if (updateUrl && window.history && window.history.replaceState) {
+                const url = new URL(window.location.href);
+                if (safeTab === 'bookings') {
+                    url.searchParams.delete('tab');
+                } else {
+                    url.searchParams.set('tab', safeTab);
+                }
+                window.history.replaceState({}, '', url.toString());
+            }
         }
 
         function buildQrSvg(seed) {
@@ -364,9 +382,12 @@
                             ` : ''}
                         </div>
 
-                        <div class="card-footer" style="margin-top: auto;">
+                        <div class="card-footer" style="margin-top: auto; gap: 8px; flex-wrap: wrap;">
+                            <button type="button" onclick="Store.openEventDetailsModal('${Store.escapeHtml(e.id)}')" class="btn btn-secondary btn-sm" style="flex: 1 1 100px;">
+                                ${Store.icon('info', 'cc-icon-sm')} Details
+                            </button>
                             ${e.displayStatus === 'approved'
-                                ? `<a href="index.html" class="btn btn-secondary btn-sm btn-block">View Live in Catalog &rarr;</a>`
+                                ? `<a href="index.html" class="btn btn-primary btn-sm" style="flex: 1 1 130px;">View in Catalog &rarr;</a>`
                                 : `<span style="font-size: 0.78rem; color: var(--text-muted); text-align: center; width: 100%;">
                                     Submitted on ${new Date(e.createdAt || Date.now()).toLocaleDateString()}
                                    </span>`
@@ -385,6 +406,7 @@
             const grid = document.getElementById('savedList');
             const emptyMsg = document.getElementById('noSavedMessage');
             document.getElementById('savedCountBadge').textContent = savedEvents.length;
+            Store.refreshSidebarSavedBadge();
 
             if (savedEvents.length === 0) {
                 grid.innerHTML = '';
@@ -396,36 +418,81 @@
             grid.innerHTML = savedEvents.map(evt => {
                 const realIdx = approved.findIndex(e => e.id === evt.id);
                 const isSoldOut = evt.spots <= 0 || Store.isEventPast(evt);
+                const spotsPercentage = evt.capacity > 0 ? Math.round(((evt.capacity - evt.spots) / evt.capacity) * 100) : 0;
+                const dateRange = `${Store.escapeHtml(evt.startDate)}${evt.endDate && evt.endDate !== evt.startDate ? ' to ' + Store.escapeHtml(evt.endDate) : ''}`;
                 return `
                     <div class="event-card tilt-3d">
                         <div class="card-header-visual ${evt.category || 'tech'}">
                             <span class="card-category-tag">${Store.escapeHtml(evt.category || 'Event')}</span>
                             <span class="badge ${evt.eventType === 'Group' ? 'badge-group' : 'badge-solo'}">
-                                ${Store.escapeHtml(evt.eventType || 'Solo')}
+                                ${evt.eventType === 'Group'
+                                    ? `${Store.icon('users', 'cc-icon-sm')} Group (${Store.escapeHtml(evt.groupRange || '2-5')})`
+                                    : 'Solo Entry'}
                             </span>
                         </div>
                         <div class="card-body">
-                            <h3 class="card-title">${Store.escapeHtml(evt.title)}</h3>
+                            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px;">
+                                <h3 class="card-title" style="margin-bottom: 0;">
+                                    <button type="button" class="card-title-btn" onclick="Store.openEventDetailsModal('${Store.escapeHtml(evt.id)}')">${Store.escapeHtml(evt.title)}</button>
+                                </h3>
+                                <a href="reviews.html" title="View Reviews" style="display: inline-flex; align-items: center; gap: 3px; font-size: 0.78rem; font-weight: 700; color: #b45309; background: #fffbeb; padding: 2px 7px; border-radius: 99px; white-space: nowrap;">
+                                    ${Store.icon('star', 'cc-icon-sm')} ${evt.rating || '5.0'}
+                                </a>
+                            </div>
                             <p class="card-desc">${Store.escapeHtml(evt.description)}</p>
                             <div class="card-meta-list">
                                 <div class="card-meta-item">
                                     <span class="icon">${Store.icon('calendar', 'cc-icon-sm')}</span>
-                                    <span>${Store.escapeHtml(evt.startDate)}</span>
+                                    <span>${dateRange}</span>
+                                </div>
+                                <div class="card-meta-item">
+                                    <span class="icon">${Store.icon('clock', 'cc-icon-sm')}</span>
+                                    <span>${Store.escapeHtml(evt.time || 'TBD')}</span>
                                 </div>
                                 <div class="card-meta-item">
                                     <span class="icon">${Store.icon('pin', 'cc-icon-sm')}</span>
                                     <span>${Store.escapeHtml(evt.venue || 'Campus Venue')}</span>
                                 </div>
+                                <div class="card-meta-item">
+                                    <span class="icon">${Store.icon('building', 'cc-icon-sm')}</span>
+                                    <span>${Store.escapeHtml(evt.organizer || 'Campus Society')}</span>
+                                </div>
+                                ${evt.prizes ? `
+                                <div class="card-meta-item">
+                                    <span class="icon">${Store.icon('trophy', 'cc-icon-sm')}</span>
+                                    <span style="color: var(--text-main); font-weight: 600;">${Store.escapeHtml(evt.prizes.split('·')[0].trim())}</span>
+                                </div>` : ''}
+                            </div>
+                            <div class="spots-progress-box">
+                                <div class="spots-text-row">
+                                    <span style="color: ${evt.spots <= 10 ? 'var(--danger)' : 'var(--text-main)'};">
+                                        ${evt.spots <= 0 ? 'Sold Out' : `${evt.spots} spots remaining`}
+                                    </span>
+                                    <span style="color: var(--text-muted); font-size: 0.72rem;">${evt.capacity} capacity</span>
+                                </div>
+                                <div class="progress-track">
+                                    <div class="progress-bar-fill ${evt.spots <= 10 ? 'warning' : ''}" style="width: ${spotsPercentage}%;"></div>
+                                </div>
                             </div>
                             <div class="card-footer" style="margin-top: auto; flex-wrap: wrap;">
                                 ${!isSoldOut && realIdx >= 0
-                                    ? `<a href="book.html?event=${realIdx}" class="btn btn-primary btn-sm" style="flex: 1 1 120px;">Book Spot</a>`
+                                    ? `<a href="book.html?event=${realIdx}" class="btn btn-primary btn-sm" style="flex: 1 1 120px;">${Store.icon('ticket', 'cc-icon-sm')} Book Spot</a>`
                                     : `<span class="badge badge-warning" style="flex: 1 1 120px; text-align: center;">Unavailable</span>`
                                 }
+                                <button type="button" onclick="Store.openEventDetailsModal('${Store.escapeHtml(evt.id)}')" class="btn btn-secondary btn-sm" style="flex: 1 1 100px;">
+                                    ${Store.icon('info', 'cc-icon-sm')} Details
+                                </button>
+                                ${evt.eventType === 'Group' && realIdx >= 0
+                                    ? `<a href="find_group.html?event=${realIdx}" class="btn btn-secondary btn-sm" style="flex: 1 1 100px;">${Store.icon('users', 'cc-icon-sm')} Squads</a>`
+                                    : ''
+                                }
+                                <a href="${Store.getGoogleCalendarUrl(evt)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" style="flex: 1 1 130px;">
+                                    ${Store.icon('calendar', 'cc-icon-sm')} Google Calendar
+                                </a>
                                 <button type="button" onclick="Store.shareEvent(${realIdx >= 0 ? realIdx : 0}, '${Store.escapeHtml(evt.title).replace(/'/g, "\\'")}')" class="btn btn-secondary btn-sm">
                                     ${Store.icon('share', 'cc-icon-sm')} Share
                                 </button>
-                                <button type="button" onclick="removeSavedEvent('${Store.escapeHtml(evt.id)}')" class="btn btn-secondary btn-sm">
+                                <button type="button" onclick="removeSavedEvent('${Store.escapeHtml(evt.id)}')" class="btn btn-danger btn-sm">
                                     Remove
                                 </button>
                             </div>
@@ -447,13 +514,19 @@
             renderSavedEvents();
         }
 
+        Store.onChange((scope) => {
+            if (scope === 'saved') {
+                renderSavedEvents();
+            }
+        });
+
         (async function protectMyEventsRoute() {
             const guard = await Auth.guardPage({ requiresAuth: true });
             if (!guard.allowed) return;
             currentUser = guard.user;
-            document.getElementById('sidebarElement').innerHTML = Store.renderSidebar('my-events');
             document.getElementById('notifWidgetSlot').innerHTML = Store.renderTopBarNotificationWidget();
             document.getElementById('campusBotSlot').innerHTML = Store.renderCampusBotFloating();
+            switchDashboardTab(_initialTab, false);
             renderBookings();
             renderPitches();
             renderSavedEvents();
