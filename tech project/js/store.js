@@ -1,27 +1,57 @@
 /**
  * CampusConnect Central Data & Store Management
- * Client-side persistence, venues, matchmaking, live stage, credentials & UI micro-interactions.
+ * Backed by Supabase PostgreSQL database (no application data stored in localStorage).
+ * Only UI theme preference (`cc_theme`) remains in localStorage.
  */
 
-const Store = (function() {
-  const STORAGE_KEYS = {
-    APPROVED_EVENTS: 'approvedEvents',
-    PENDING_EVENTS: 'pendingEvents',
-    USERS: 'cc_users',
-    CURRENT_USER: 'cc_currentUser',
-    BOOKINGS: 'cc_bookings',
-    NOTIFICATIONS: 'cc_notifications',
-    REVIEWS: 'cc_reviews',
-    SQUAD_CHATS: 'cc_squad_chats',
-    CHECKINS: 'cc_checkins',
-    LIVE_QUESTIONS: 'cc_live_questions',
-    PROJECT_SHOWCASE: 'cc_project_showcase',
-    CLAIMED_DROPS: 'cc_claimed_drops',
-    SAVED_EVENTS: 'cc_saved_events',
-    THEME: 'cc_theme'
+const Store = (function () {
+  const THEME_STORAGE_KEY = 'cc_theme';
+
+  // Legacy app-data keys to remove from browsers migrating off localStorage
+  const LEGACY_STORAGE_KEYS = [
+    'approvedEvents',
+    'pendingEvents',
+    'cc_rejectedEvents',
+    'cc_users',
+    'cc_currentUser',
+    'cc_bookings',
+    'cc_notifications',
+    'cc_reviews',
+    'cc_squad_chats',
+    'cc_checkins',
+    'cc_live_questions',
+    'cc_project_showcase',
+    'cc_claimed_drops',
+    'cc_saved_events'
+  ];
+
+  // --- In-Memory State (Hydrated from Supabase DB) ---
+  const state = {
+    currentUser: null,
+    venues: [],
+    approvedEvents: [],
+    pendingEvents: [],
+    rejectedEvents: [],
+    bookings: [],
+    savedEventIds: [],
+    notifications: [],
+    reviews: [],
+    squadsByEvent: {},
+    squadChats: {},
+    checkins: {},
+    liveQuestions: [],
+    projectShowcase: [],
+    claimedDrops: [],
+    dbReady: false,
+    dbError: null,
+    lastSyncedUserId: null,
+    publicSynced: false
   };
 
-  // --- Crisp Stroke SVG Icon Library (No Emoji Spam) ---
+  let syncPromise = null;
+  const changeListeners = new Set();
+
+  // --- Crisp Stroke SVG Icon Library ---
   const ICONS = {
     compass: '<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
     radio: '<circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/>',
@@ -78,188 +108,11 @@ const Store = (function() {
       .replace(/'/g, '&#39;');
   }
 
-  const DEFAULT_USERS = [
-    {
-      id: 'usr-1',
-      name: 'Alex Rivera',
-      email: 'alex.rivera@campus.edu',
-      phone: '9876543210',
-      roll: 'CS-2023-042',
-      branch: 'Computer Science',
-      course: 'B.Tech',
-      stream: 'Engineering',
-      college: 'School of Technology',
-      role: 'student',
-      bio: 'Junior CS student focused on full-stack web development, applied ML, and open-source hackathons.',
-      skills: ['Python', 'React', 'Node.js', 'PyTorch', 'UI/UX Design'],
-      badges: ['Hackathon Pioneer', 'Active Attendee', 'Squad Commander', 'Early Bird'],
-      password: 'password123'
-    },
-    {
-      id: 'usr-admin',
-      name: 'Dean / Events Admin',
-      email: 'admin@campus.edu',
-      phone: '9123456780',
-      roll: 'FAC-001',
-      branch: 'Student Affairs',
-      course: 'Faculty',
-      stream: 'Administration',
-      college: 'University Central',
-      role: 'admin',
-      bio: 'Head of Campus Student Activities & Cultural Affairs Board.',
-      skills: ['Event Operations', 'Student Leadership'],
-      badges: ['Campus Overseer'],
-      password: 'admin123'
-    }
-  ];
-
-  const CAMPUS_VENUES = [
-    {
-      id: 'venue-1',
-      aliasId: 'cs_complex',
-      name: 'Turing Innovation & AI Complex',
-      code: 'TECH-B4',
-      iconName: 'cpu',
-      floor: 2,
-      zone: 'North Tech Quad',
-      capacity: 140,
-      currentOccupancy: 124,
-      liveEvent: 'HackCampus 2026: 24h AI Hackathon',
-      activeEvent: 'HackCampus 2026: 24h AI Hackathon',
-      activeEventId: 'evt-1',
-      amenities: ['1 Gbps Fiber WiFi', 'Dual 4K Monitors', 'Hardware Sandbox', 'Coffee Bar'],
-      status: 'live',
-      coords: { x: 28, y: 35 },
-      directions: [
-        'Start at Central Student Union Plaza facing North.',
-        'Walk 60 meters past the Engineering Courtyard toward North Tech Quad.',
-        'Enter Building B4 through the main glass atrium and take the lift to Floor 2.',
-        'Turn right at the Computing Commons to enter Turing Innovation & AI Complex.'
-      ],
-      walkMins: 2,
-      description: '24-hour computing and maker laboratory equipped for hackathons, robotics, and cloud sprints.'
-    },
-    {
-      id: 'venue-2',
-      aliasId: 'auditorium',
-      name: 'Grand University Amphitheatre',
-      code: 'CULT-MAIN',
-      iconName: 'music',
-      floor: 1,
-      zone: 'Central Arts Green',
-      capacity: 350,
-      currentOccupancy: 147,
-      liveEvent: null,
-      activeEvent: 'Aura 2026: Annual Cultural Night & Battle of Bands',
-      activeEventId: 'evt-2',
-      amenities: ['Dolby Atmos Audio', 'Stage Lighting Rig', 'Acoustic Shell', 'Green Rooms'],
-      status: 'upcoming',
-      coords: { x: 62, y: 40 },
-      directions: [
-        'Exit Student Union Plaza heading East along the Central Arts Green walkway.',
-        'Follow the stone colonnade for 90 meters past the Fine Arts Lawn.',
-        'Enter Gate A on Ground Level (Floor 1) facing the Amphitheatre stage.'
-      ],
-      walkMins: 3,
-      description: 'Open-air tiered amphitheatre designed for cultural fests, keynote lectures, and music concerts.'
-    },
-    {
-      id: 'venue-3',
-      aliasId: 'sports_arena',
-      name: 'University Athletics Field & Arena',
-      code: 'SPRT-FLD',
-      iconName: 'trophy',
-      floor: 1,
-      zone: 'South Sports Complex',
-      capacity: 500,
-      currentOccupancy: 350,
-      liveEvent: null,
-      activeEvent: 'Inter-Department 7-a-Side Football Tournament',
-      activeEventId: 'evt-4',
-      amenities: ['Turf Pitch', 'Floodlights', 'Medical Support Bay', 'Digital Scoreboard'],
-      status: 'upcoming',
-      coords: { x: 45, y: 78 },
-      directions: [
-        'Head South from Student Union Plaza across the Campus Promenade.',
-        'Take the pedestrian footbridge beside the Gymnasium.',
-        'Check in at the South Sports Complex East Gate (Pitch 1).'
-      ],
-      walkMins: 5,
-      description: 'Official athletic grounds with multi-sport grass fields, locker rooms, and spectator bleachers.'
-    },
-    {
-      id: 'venue-4',
-      aliasId: 'design_lab',
-      name: 'Design Studio & XR Media Lab',
-      code: 'DSGN-2A',
-      iconName: 'layers',
-      floor: 3,
-      zone: 'Creative Block',
-      capacity: 45,
-      currentOccupancy: 14,
-      liveEvent: null,
-      activeEvent: 'Figma to Code: UI/UX Design Sprint',
-      activeEventId: 'evt-5',
-      amenities: ['Pen Displays', 'XR Headsets', 'Color Calibrated Suites'],
-      status: 'open',
-      coords: { x: 75, y: 22 },
-      directions: [
-        'Walk Northeast from Student Union Plaza toward the Creative Block.',
-        'Take the central stairwell or elevator up to Floor 3.',
-        'Studio 2A is located on the North gallery wing.'
-      ],
-      walkMins: 4,
-      description: 'Human-Computer Interaction studio dedicated to product design, prototyping, and frontend sprints.'
-    },
-    {
-      id: 'venue-5',
-      aliasId: 'gaming_lounge',
-      name: 'Esports Arena & Cyber Center',
-      code: 'GAME-CTR',
-      iconName: 'gamepad',
-      floor: 1,
-      zone: 'Student Activity Center',
-      capacity: 75,
-      currentOccupancy: 64,
-      liveEvent: null,
-      activeEvent: 'Campus Esports Showdown: Valorant 5v5',
-      activeEventId: 'evt-6',
-      amenities: ['240Hz Gaming Rigs', 'Shoutcast Deck', 'Streaming Booth', 'Snack Bar'],
-      status: 'open',
-      coords: { x: 18, y: 70 },
-      directions: [
-        'Step into the West Wing of the Student Activity Center adjacent to the Plaza.',
-        'Follow the lower concourse corridor past the student lounge.',
-        'Enter the Esports Arena double doors on your left.'
-      ],
-      walkMins: 1,
-      description: 'Competitive esports arena optimized for LAN tournaments, multiplayer showcases, and streams.'
-    },
-    {
-      id: 'venue-6',
-      aliasId: 'seminar_hall',
-      name: 'Computing Complex Lab 4',
-      code: 'CS-L4',
-      iconName: 'code',
-      floor: 2,
-      zone: 'Academic Wing B',
-      capacity: 60,
-      currentOccupancy: 57,
-      liveEvent: null,
-      activeEvent: 'Machine Learning & LLM Fine-Tuning Bootcamp',
-      activeEventId: 'evt-3',
-      amenities: ['GPU Workstations', 'Dual Projectors', 'Lecture Recording'],
-      status: 'upcoming',
-      coords: { x: 38, y: 20 },
-      directions: [
-        'Walk North from Student Union Plaza into Academic Wing B.',
-        'Use the West staircase to reach Floor 2.',
-        'Lab 4 is the second classroom suite on the left corridor.'
-      ],
-      walkMins: 3,
-      description: 'Deep learning training laboratory equipped with high-memory GPU workstations.'
-    }
-  ];
+  function isSafeHttpUrl(url) {
+    const val = String(url || '').trim();
+    if (!val) return false;
+    return /^https?:\/\/[^\s/$.?#].[^\s]*$/i.test(val);
+  }
 
   function getLocalTodayStr() {
     const d = new Date();
@@ -285,374 +138,418 @@ const Store = (function() {
     return end < getLocalTodayStr();
   }
 
-  const DEFAULT_EVENTS = [
-    {
-      id: 'evt-1',
-      title: 'HackCampus 2026: 24h AI Hackathon',
-      description: 'Build practical web and machine learning applications in a 24-hour campus sprint. Mentorship, meals, and hardware kits provided.',
-      organizer: 'Tech & Coding Club',
-      contact: 'hack@campus.edu',
-      phone: '9876500001',
-      eventType: 'Group',
-      category: 'tech',
-      minGroupSize: 2,
-      maxGroupSize: 4,
-      groupRange: '2-4',
-      startDate: addDaysStr(0),
-      endDate: addDaysStr(1),
-      time: '10:00 AM',
-      venue: 'Turing Innovation & AI Complex',
-      venueId: 'cs_complex',
-      capacity: 60,
-      spots: 44,
-      rating: 4.9,
-      reviewCount: 28,
-      status: 'approved',
-      isLiveNow: true,
-      liveStageEndTime: addDaysStr(1) + 'T10:00:00Z',
-      createdAt: addDaysStr(-5)
-    },
-    {
-      id: 'evt-2',
-      title: 'Aura 2026: Annual Cultural Night & Battle of Bands',
-      description: 'Live student bands, acoustic sets, choreography crews, and stage showcases at the Grand University Amphitheatre.',
-      organizer: 'Campus Cultural Committee',
-      contact: 'cultural@campus.edu',
-      phone: '9876500002',
-      eventType: 'Group',
-      category: 'cultural',
-      minGroupSize: 3,
-      maxGroupSize: 8,
-      groupRange: '3-8',
-      startDate: addDaysStr(5),
-      endDate: addDaysStr(5),
-      time: '05:30 PM',
-      venue: 'Grand University Amphitheatre',
-      venueId: 'auditorium',
-      capacity: 150,
-      spots: 98,
-      rating: 4.8,
-      reviewCount: 42,
-      status: 'approved',
-      isLiveNow: false,
-      createdAt: addDaysStr(-4)
-    },
-    {
-      id: 'evt-3',
-      title: 'Machine Learning & LLM Fine-Tuning Bootcamp',
-      description: 'Hands-on workshop covering transformer architectures, retrieval augmented generation, and deploying open-source models with PyTorch.',
-      organizer: 'AI Research Group',
-      contact: 'ai-lead@campus.edu',
-      phone: '9876500003',
-      eventType: 'Solo',
-      category: 'workshop',
-      minGroupSize: 1,
-      maxGroupSize: 1,
-      groupRange: '1-1',
-      startDate: addDaysStr(2),
-      endDate: addDaysStr(3),
-      time: '02:00 PM',
-      venue: 'Computing Complex Lab 4',
-      venueId: 'seminar_hall',
-      capacity: 45,
-      spots: 14,
-      rating: 5.0,
-      reviewCount: 19,
-      status: 'approved',
-      isLiveNow: false,
-      createdAt: addDaysStr(-3)
-    },
-    {
-      id: 'evt-4',
-      title: 'Inter-Department 7-a-Side Football Tournament',
-      description: '16 departmental squads compete for the Chancellor Trophy with certified referees and match-day hydration stations.',
-      organizer: 'Sports Authority & Athletics Club',
-      contact: 'sports@campus.edu',
-      phone: '9876500004',
-      eventType: 'Group',
-      category: 'sports',
-      minGroupSize: 7,
-      maxGroupSize: 10,
-      groupRange: '7-10',
-      startDate: addDaysStr(9),
-      endDate: addDaysStr(11),
-      time: '09:00 AM',
-      venue: 'University Athletics Field & Arena',
-      venueId: 'sports_arena',
-      capacity: 80,
-      spots: 35,
-      rating: 4.7,
-      reviewCount: 31,
-      status: 'approved',
-      isLiveNow: false,
-      createdAt: addDaysStr(-3)
-    },
-    {
-      id: 'evt-5',
-      title: 'Figma to Code: UI/UX Design Sprint',
-      description: 'Practical sprint covering design systems, component tokens, responsive grids, and accessible frontend handoff.',
-      organizer: 'Design Guild',
-      contact: 'design@campus.edu',
-      phone: '9876500005',
-      eventType: 'Solo',
-      category: 'workshop',
-      minGroupSize: 1,
-      maxGroupSize: 1,
-      groupRange: '1-1',
-      startDate: addDaysStr(4),
-      endDate: addDaysStr(4),
-      time: '11:00 AM',
-      venue: 'Design Studio & XR Media Lab',
-      venueId: 'design_lab',
-      capacity: 35,
-      spots: 8,
-      rating: 4.9,
-      reviewCount: 15,
-      status: 'approved',
-      isLiveNow: false,
-      createdAt: addDaysStr(-2)
-    },
-    {
-      id: 'evt-6',
-      title: 'Campus Esports Showdown: Valorant 5v5',
-      description: 'Double-elimination collegiate tournament hosted at the Esports Arena with live shoutcasting and team brackets.',
-      organizer: 'Esports & Gaming Society',
-      contact: 'gaming@campus.edu',
-      phone: '9876500006',
-      eventType: 'Group',
-      category: 'gaming',
-      minGroupSize: 5,
-      maxGroupSize: 6,
-      groupRange: '5-6',
-      startDate: addDaysStr(14),
-      endDate: addDaysStr(15),
-      time: '01:00 PM',
-      venue: 'Esports Arena & Cyber Center',
-      venueId: 'gaming_lounge',
-      capacity: 60,
-      spots: 25,
-      rating: 4.8,
-      reviewCount: 37,
-      status: 'approved',
-      isLiveNow: false,
-      createdAt: addDaysStr(-1)
+  function formatRelativeTime(iso) {
+    if (!iso) return 'Recently';
+    const ts = new Date(iso).getTime();
+    if (Number.isNaN(ts)) return String(iso);
+    const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+    if (diffSec < 60) return 'Just now';
+    if (diffSec < 3600) return `${Math.floor(diffSec / 60)} min ago`;
+    if (diffSec < 86400) return `${Math.floor(diffSec / 3600)} hr ago`;
+    return new Date(ts).toLocaleDateString();
+  }
+
+  // --- Row Mappers (DB snake_case <-> App camelCase) ---
+  function mapEventRow(r) {
+    if (!r) return null;
+    return {
+      id: r.id,
+      title: r.title,
+      description: r.description,
+      organizer: r.organizer,
+      contact: r.contact,
+      phone: r.phone,
+      eventType: r.event_type,
+      category: r.category,
+      minGroupSize: r.min_group_size,
+      maxGroupSize: r.max_group_size,
+      groupRange: r.group_range,
+      startDate: r.start_date,
+      endDate: r.end_date,
+      time: r.time,
+      venue: r.venue,
+      venueId: r.venue_id,
+      capacity: r.capacity,
+      spots: r.spots,
+      rating: r.rating !== null && r.rating !== undefined ? Number(r.rating) : 5.0,
+      reviewCount: r.review_count || 0,
+      status: r.status,
+      rejectionReason: r.rejection_reason || '',
+      isLiveNow: Boolean(r.is_live_now),
+      liveStageEndTime: r.live_stage_end_time || null,
+      creatorId: r.creator_id || null,
+      creatorEmail: r.creator_email || '',
+      createdAt: r.created_at
+    };
+  }
+
+  function mapVenueRow(r) {
+    if (!r) return null;
+    return {
+      id: r.id,
+      aliasId: r.alias_id,
+      name: r.name,
+      code: r.code,
+      iconName: r.icon_name || 'building',
+      floor: r.floor,
+      zone: r.zone,
+      capacity: r.capacity,
+      currentOccupancy: r.current_occupancy,
+      liveEvent: r.live_event,
+      activeEvent: r.active_event,
+      activeEventId: r.active_event_id,
+      amenities: Array.isArray(r.amenities) ? r.amenities : [],
+      status: r.status,
+      coords: { x: r.coord_x || 0, y: r.coord_y || 0 },
+      directions: Array.isArray(r.directions) ? r.directions : [],
+      walkMins: r.walk_mins || 3,
+      description: r.description || ''
+    };
+  }
+
+  function mapBookingRow(r) {
+    if (!r) return null;
+    return {
+      id: r.id,
+      eventId: r.event_id,
+      userId: r.user_id,
+      eventTitle: r.event_title,
+      eventCategory: r.event_category || 'tech',
+      eventDate: r.event_date,
+      eventEndDate: r.event_end_date,
+      eventTime: r.event_time,
+      venue: r.venue || 'Campus Main Ground',
+      eventType: r.event_type || 'Solo',
+      bookingType: r.booking_type || 'Solo',
+      groupSize: r.group_size || 1,
+      attendeeName: r.attendee_name,
+      attendeeEmail: r.attendee_email,
+      attendeePhone: r.attendee_phone || '',
+      rollNumber: r.roll_number || 'N/A',
+      branch: r.branch || '',
+      course: r.course || '',
+      collegeDetails: r.college_details || '',
+      bookedAt: r.booked_at
+    };
+  }
+
+  function mapNotificationRow(r) {
+    if (!r) return null;
+    return {
+      id: r.id,
+      userId: r.user_id,
+      title: r.title,
+      message: r.message,
+      link: r.link || '#',
+      read: Boolean(r.is_read),
+      time: formatRelativeTime(r.created_at),
+      createdAt: r.created_at
+    };
+  }
+
+  function mapReviewRow(r) {
+    if (!r) return null;
+    return {
+      id: r.id,
+      eventId: r.event_id,
+      eventTitle: r.event_title,
+      userId: r.user_id,
+      reviewerName: r.reviewer_name,
+      reviewerBranch: r.reviewer_branch || 'General',
+      rating: r.rating || 5,
+      comment: r.comment,
+      date: r.review_date || (r.created_at ? r.created_at.split('T')[0] : ''),
+      photoUrl: r.photo_url || ''
+    };
+  }
+
+  function mapSquadRow(r) {
+    if (!r) return null;
+    return {
+      id: r.id,
+      eventId: r.event_id,
+      eventTitle: r.event_title,
+      name: r.name,
+      leaderId: r.leader_id,
+      leader: r.leader_name,
+      leaderRole: r.leader_role,
+      lookingFor: r.looking_for,
+      contact: r.contact,
+      members: Array.isArray(r.members) ? r.members : [],
+      autoBooked: Boolean(r.auto_booked),
+      createdAt: r.created_at
+    };
+  }
+
+  function mapSquadMessageRow(r) {
+    if (!r) return null;
+    const dt = r.sent_at ? new Date(r.sent_at) : new Date();
+    return {
+      id: r.id,
+      squadId: r.squad_id,
+      squadName: r.squad_name,
+      userId: r.user_id,
+      sender: r.sender,
+      role: r.role || 'Member',
+      message: r.message,
+      time: dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      sentAt: r.sent_at
+    };
+  }
+
+  function mapLiveQuestionRow(r) {
+    if (!r) return null;
+    return {
+      id: r.id,
+      eventId: r.event_id,
+      userId: r.user_id,
+      author: r.author,
+      question: r.question,
+      upvotes: r.upvotes || 0,
+      answered: Boolean(r.answered),
+      createdAt: r.created_at
+    };
+  }
+
+  function mapProjectRow(r) {
+    if (!r) return null;
+    return {
+      id: r.id,
+      eventId: r.event_id,
+      userId: r.user_id,
+      squadName: r.squad_name,
+      title: r.title,
+      tags: Array.isArray(r.tags) ? r.tags : [],
+      votes: r.votes || 0,
+      repo: r.repo,
+      createdAt: r.created_at
+    };
+  }
+
+  // --- Supabase Client Access ---
+  function getDb() {
+    if (typeof window !== 'undefined' && window.Auth && typeof window.Auth.getClient === 'function') {
+      return window.Auth.getClient();
     }
-  ];
+    return null;
+  }
 
-  const DEFAULT_PENDING_EVENTS = [
-    {
-      id: 'evt-pending-1',
-      title: 'Robotics Autonomous Rover Challenge',
-      description: 'Build and navigate micro-rovers through simulated terrain with obstacle avoidance and line-following sensors.',
-      organizer: 'Robotics & Automation Society',
-      contact: 'robotics@campus.edu',
-      phone: '9876500007',
-      eventType: 'Group',
-      category: 'tech',
-      minGroupSize: 3,
-      maxGroupSize: 5,
-      groupRange: '3-5',
-      startDate: addDaysStr(18),
-      endDate: addDaysStr(19),
-      time: '10:00 AM',
-      venue: 'Robotics Mechanical Lab',
-      capacity: 40,
-      spots: 40,
-      rating: 5.0,
-      reviewCount: 0,
-      status: 'pending',
-      createdAt: addDaysStr(-1)
-    }
-  ];
+  function notifyChange(scope = 'all') {
+    changeListeners.forEach((cb) => {
+      try {
+        cb(scope);
+      } catch (e) {
+        console.error('[Store] listener error:', e);
+      }
+    });
+  }
 
-  const DEFAULT_NOTIFICATIONS = [
-    {
-      id: 'notif-live',
-      title: 'HackCampus 2026 Live',
-      message: 'The 24h AI Hackathon is underway at Turing Innovation & AI Complex.',
-      time: 'Live Now',
-      read: false,
-      link: 'map.html'
-    },
-    {
-      id: 'notif-1',
-      title: 'Pass Confirmed (TKT-829104)',
-      message: 'Your registration for HackCampus 2026 is confirmed and ready for gate check-in.',
-      time: '10 mins ago',
-      read: false,
-      link: 'my_events.html'
-    },
-    {
-      id: 'notif-2',
-      title: 'Squad Update: Neural Ninjas',
-      message: 'Alex Rivera posted a coordination update for HackCampus 2026.',
-      time: '2 hours ago',
-      read: false,
-      link: 'find_group.html'
-    }
-  ];
+  function onChange(cb) {
+    if (typeof cb === 'function') changeListeners.add(cb);
+    return () => changeListeners.delete(cb);
+  }
 
-  const DEFAULT_REVIEWS = [
-    {
-      id: 'rev-1',
-      eventTitle: 'HackCampus 2026: 24h AI Hackathon',
-      reviewerName: 'Marcus Vance',
-      reviewerBranch: 'Computer Science',
-      rating: 5,
-      comment: 'Well-organized hackathon with helpful mentors and steady infrastructure throughout the night.',
-      date: '2026-09-25',
-      photoUrl: 'https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=600&q=80'
-    },
-    {
-      id: 'rev-2',
-      eventTitle: 'Aura 2026: Annual Cultural Night & Battle of Bands',
-      reviewerName: 'Priya Sharma',
-      reviewerBranch: 'Design & Media',
-      rating: 5,
-      comment: 'Great sound setup and lighting at the amphitheatre. The band lineup kept the crowd engaged all evening.',
-      date: '2026-09-24',
-      photoUrl: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=600&q=80'
-    },
-    {
-      id: 'rev-3',
-      eventTitle: 'Machine Learning & LLM Fine-Tuning Bootcamp',
-      reviewerName: 'Devon Lee',
-      reviewerBranch: 'Data Science',
-      rating: 5,
-      comment: 'Very practical session. We went from PyTorch basics to fine-tuning a working LoRA adapter in one afternoon.',
-      date: '2026-09-22',
-      photoUrl: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=600&q=80'
-    }
-  ];
-
-  const DEFAULT_LIVE_QUESTIONS = [
-    { id: 'q-1', author: 'Devon Lee', question: 'Will judges evaluate local model weights or API latency more heavily in the demo round?', upvotes: 24, answered: false },
-    { id: 'q-2', author: 'Rohan Mehta', question: 'Where can we access the GPU cluster credentials for the workshop?', upvotes: 18, answered: true },
-    { id: 'q-3', author: 'Sophia Chen', question: 'What is the exact deadline for the GitHub commit freeze tonight?', upvotes: 31, answered: false }
-  ];
-
-  const DEFAULT_PROJECTS = [
-    { id: 'proj-1', squadName: 'Neural Ninjas', title: 'CampusMind: On-Device Student Wellness Assistant', tags: ['PyTorch', 'FastAPI', 'React'], votes: 47, repo: 'https://github.com/example/campusmind' },
-    { id: 'proj-2', squadName: 'CloudCrafters', title: 'EcoTrack: Smart Waste Sorter for Campus Dining', tags: ['Computer Vision', 'YOLOv8', 'Node.js'], votes: 38, repo: 'https://github.com/example/ecotrack' },
-    { id: 'proj-3', squadName: 'Quantum Coders', title: 'DormMate: Roommate Matching for Incoming Freshmen', tags: ['Next.js', 'PostgreSQL', 'Tailwind'], votes: 29, repo: 'https://github.com/example/dormmate' }
-  ];
-
-  function safeJsonParse(raw, fallback) {
-    if (!raw) return fallback;
+  function cleanupLegacyLocalStorage() {
     try {
-      const parsed = JSON.parse(raw);
-      return parsed !== null && parsed !== undefined ? parsed : fallback;
+      LEGACY_STORAGE_KEYS.forEach((k) => localStorage.removeItem(k));
+      const toRemove = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith('cc_teams_')) {
+          toRemove.push(key);
+        }
+      }
+      toRemove.forEach((k) => localStorage.removeItem(k));
     } catch (e) {
-      return fallback;
+      // Ignore storage access restrictions
     }
   }
 
-  function isSafeHttpUrl(url) {
-    const val = String(url || '').trim();
-    if (!val) return false;
-    return /^https?:\/\/[^\s/$.?#].[^\s]*$/i.test(val);
+  // --- Database Synchronization ---
+  async function syncPublic(client) {
+    const [eventsRes, venuesRes, reviewsRes, notifRes] = await Promise.all([
+      client.from('events').select('*').eq('status', 'approved').order('start_date', { ascending: true }),
+      client.from('venues').select('*').order('sort_order', { ascending: true }),
+      client.from('reviews').select('*').order('created_at', { ascending: false }),
+      client.from('notifications').select('*').is('user_id', null).order('created_at', { ascending: false }).limit(15)
+    ]);
+
+    if (eventsRes.error) throw eventsRes.error;
+    if (venuesRes.error) throw venuesRes.error;
+    if (reviewsRes.error) throw reviewsRes.error;
+
+    state.approvedEvents = (eventsRes.data || []).map(mapEventRow);
+    state.venues = (venuesRes.data || []).map(mapVenueRow);
+    state.reviews = (reviewsRes.data || []).map(mapReviewRow);
+    if (!notifRes.error && !state.currentUser) {
+      state.notifications = (notifRes.data || []).map(mapNotificationRow);
+    }
+    state.publicSynced = true;
+  }
+
+  async function syncUserData(client, user) {
+    if (!user || !user.id) {
+      state.pendingEvents = [];
+      state.rejectedEvents = [];
+      state.bookings = [];
+      state.savedEventIds = [];
+      state.squadsByEvent = {};
+      state.checkins = {};
+      state.liveQuestions = [];
+      state.projectShowcase = [];
+      state.claimedDrops = [];
+      state.lastSyncedUserId = null;
+      return;
+    }
+
+    const isAdmin = user.role === 'admin';
+
+    const pendingReq = isAdmin
+      ? client.from('events').select('*').eq('status', 'pending').order('created_at', { ascending: false })
+      : client.from('events').select('*').eq('status', 'pending').eq('creator_id', user.id).order('created_at', { ascending: false });
+
+    const rejectedReq = isAdmin
+      ? client.from('events').select('*').eq('status', 'rejected').order('created_at', { ascending: false })
+      : client.from('events').select('*').eq('status', 'rejected').eq('creator_id', user.id).order('created_at', { ascending: false });
+
+    const bookingsReq = isAdmin
+      ? client.from('bookings').select('*').order('booked_at', { ascending: false })
+      : client.from('bookings').select('*').eq('user_id', user.id).order('booked_at', { ascending: false });
+
+    const requests = [
+      pendingReq,
+      rejectedReq,
+      bookingsReq,
+      client.from('saved_events').select('event_id').eq('user_id', user.id),
+      client.from('notifications').select('*').or(`user_id.eq.${user.id},user_id.is.null`).order('created_at', { ascending: false }).limit(25),
+      client.from('squads').select('*').order('created_at', { ascending: true }),
+      client.from('live_questions').select('*').order('upvotes', { ascending: false }),
+      client.from('project_showcase').select('*').order('votes', { ascending: false }),
+      client.from('claimed_drops').select('code').eq('user_id', user.id)
+    ];
+
+    if (isAdmin) {
+      requests.push(client.from('checkins').select('*'));
+    }
+
+    const [
+      pendingRes,
+      rejectedRes,
+      bookingsRes,
+      savedRes,
+      notifRes,
+      squadsRes,
+      questionsRes,
+      projectsRes,
+      dropsRes,
+      checkinsRes
+    ] = await Promise.all(requests);
+
+    if (!pendingRes.error) state.pendingEvents = (pendingRes.data || []).map(mapEventRow);
+    if (!rejectedRes.error) state.rejectedEvents = (rejectedRes.data || []).map(mapEventRow);
+    if (!bookingsRes.error) state.bookings = (bookingsRes.data || []).map(mapBookingRow);
+    if (!savedRes.error) state.savedEventIds = (savedRes.data || []).map((r) => r.event_id);
+    if (!notifRes.error) state.notifications = (notifRes.data || []).map(mapNotificationRow);
+
+    if (!squadsRes.error) {
+      const grouped = {};
+      (squadsRes.data || []).map(mapSquadRow).forEach((sq) => {
+        if (!grouped[sq.eventId]) grouped[sq.eventId] = [];
+        grouped[sq.eventId].push(sq);
+      });
+      state.squadsByEvent = grouped;
+    }
+
+    if (!questionsRes.error) state.liveQuestions = (questionsRes.data || []).map(mapLiveQuestionRow);
+    if (!projectsRes.error) state.projectShowcase = (projectsRes.data || []).map(mapProjectRow);
+    if (!dropsRes.error) state.claimedDrops = (dropsRes.data || []).map((r) => r.code);
+
+    if (isAdmin && checkinsRes && !checkinsRes.error) {
+      const map = {};
+      (checkinsRes.data || []).forEach((row) => {
+        map[row.ticket_id] = {
+          time: row.checked_in_time,
+          date: row.checked_in_date,
+          verifiedBy: row.verified_by,
+          checkedInAt: row.checked_in_at
+        };
+      });
+      state.checkins = map;
+    }
+
+    state.lastSyncedUserId = user.id;
+  }
+
+  async function syncFromDb(userOverride = undefined) {
+    const client = getDb();
+    if (!client) {
+      state.dbError = 'Supabase is not configured.';
+      return false;
+    }
+
+    if (userOverride !== undefined) {
+      state.currentUser = userOverride;
+    }
+
+    if (syncPromise) {
+      try {
+        await syncPromise;
+      } catch (e) {}
+    }
+
+    syncPromise = (async () => {
+      try {
+        await syncPublic(client);
+        await syncUserData(client, state.currentUser);
+        state.dbReady = true;
+        state.dbError = null;
+        notifyChange('sync');
+        refreshNotificationWidgetFull();
+        return true;
+      } catch (err) {
+        console.error('[Store] Database sync error:', err);
+        state.dbError = err && err.message ? err.message : 'Unable to connect to database.';
+        return false;
+      } finally {
+        syncPromise = null;
+      }
+    })();
+
+    return syncPromise;
+  }
+
+  async function ready() {
+    if (syncPromise) {
+      await syncPromise;
+      return state.dbReady;
+    }
+    if (!state.publicSynced) {
+      return await syncFromDb();
+    }
+    return state.dbReady;
+  }
+
+  function isDbReady() {
+    return state.dbReady;
+  }
+
+  function getDbError() {
+    return state.dbError;
   }
 
   function init() {
-    if (!localStorage.getItem(STORAGE_KEYS.USERS)) {
-      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(DEFAULT_USERS));
-    }
-    const existingApproved = safeJsonParse(localStorage.getItem(STORAGE_KEYS.APPROVED_EVENTS), null);
-    if (!Array.isArray(existingApproved) || existingApproved.length === 0) {
-      localStorage.setItem(STORAGE_KEYS.APPROVED_EVENTS, JSON.stringify(DEFAULT_EVENTS));
-    } else {
-      // Refresh stale dates on seeded default events if they are now in the past
-      try {
-        const storedApproved = existingApproved;
-        const defaultMap = Object.fromEntries(DEFAULT_EVENTS.map(e => [e.id, e]));
-        let changed = false;
-        const updated = storedApproved.map(evt => {
-          if (defaultMap[evt.id] && isEventPast(evt)) {
-            changed = true;
-            return {
-              ...evt,
-              startDate: defaultMap[evt.id].startDate,
-              endDate: defaultMap[evt.id].endDate,
-              liveStageEndTime: defaultMap[evt.id].liveStageEndTime
-            };
-          }
-          return evt;
-        });
-        if (changed) {
-          localStorage.setItem(STORAGE_KEYS.APPROVED_EVENTS, JSON.stringify(updated));
-        }
-      } catch (e) {}
-    }
-    if (!localStorage.getItem(STORAGE_KEYS.PENDING_EVENTS)) {
-      localStorage.setItem(STORAGE_KEYS.PENDING_EVENTS, JSON.stringify(DEFAULT_PENDING_EVENTS));
-    } else {
-      try {
-        const storedPending = JSON.parse(localStorage.getItem(STORAGE_KEYS.PENDING_EVENTS));
-        const defaultPendingMap = Object.fromEntries(DEFAULT_PENDING_EVENTS.map(e => [e.id, e]));
-        let changed = false;
-        const updatedPending = storedPending.map(evt => {
-          if (defaultPendingMap[evt.id] && isEventPast(evt)) {
-            changed = true;
-            return {
-              ...evt,
-              startDate: defaultPendingMap[evt.id].startDate,
-              endDate: defaultPendingMap[evt.id].endDate
-            };
-          }
-          return evt;
-        });
-        if (changed) {
-          localStorage.setItem(STORAGE_KEYS.PENDING_EVENTS, JSON.stringify(updatedPending));
-        }
-      } catch (e) {}
-    }
-    if (!localStorage.getItem(STORAGE_KEYS.BOOKINGS)) {
-      const sampleBooking = {
-        id: 'TKT-829104',
-        eventId: 'evt-1',
-        eventTitle: 'HackCampus 2026: 24h AI Hackathon',
-        eventDate: addDaysStr(0),
-        eventTime: '10:00 AM',
-        venue: 'Turing Innovation & AI Complex',
-        eventType: 'Group',
-        bookingType: 'Group',
-        groupSize: 2,
-        attendeeName: 'Alex Rivera',
-        attendeeEmail: 'alex.rivera@campus.edu',
-        attendeePhone: '9876543210',
-        rollNumber: 'CS-2023-042',
-        branch: 'Computer Science',
-        course: 'B.Tech',
-        collegeDetails: 'School of Technology',
-        bookedAt: new Date().toISOString()
-      };
-      localStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify([sampleBooking]));
-    }
-    if (!localStorage.getItem(STORAGE_KEYS.NOTIFICATIONS)) {
-      localStorage.setItem(STORAGE_KEYS.NOTIFICATIONS, JSON.stringify(DEFAULT_NOTIFICATIONS));
-    }
-    if (!localStorage.getItem(STORAGE_KEYS.REVIEWS)) {
-      localStorage.setItem(STORAGE_KEYS.REVIEWS, JSON.stringify(DEFAULT_REVIEWS));
-    }
-    if (!localStorage.getItem(STORAGE_KEYS.LIVE_QUESTIONS)) {
-      localStorage.setItem(STORAGE_KEYS.LIVE_QUESTIONS, JSON.stringify(DEFAULT_LIVE_QUESTIONS));
-    }
-    if (!localStorage.getItem(STORAGE_KEYS.PROJECT_SHOWCASE)) {
-      localStorage.setItem(STORAGE_KEYS.PROJECT_SHOWCASE, JSON.stringify(DEFAULT_PROJECTS));
-    }
-    if (!localStorage.getItem(STORAGE_KEYS.CLAIMED_DROPS)) {
-      localStorage.setItem(STORAGE_KEYS.CLAIMED_DROPS, JSON.stringify(['CAMPUS-VIP']));
-    }
-    if (!localStorage.getItem(STORAGE_KEYS.CHECKINS)) {
-      localStorage.setItem(STORAGE_KEYS.CHECKINS, JSON.stringify({}));
-    }
+    cleanupLegacyLocalStorage();
     applyTheme(getTheme());
   }
 
-  // --- Theme (Dark / Light Mode) ---
+  // --- Theme (UI Preference — kept in localStorage) ---
   function getTheme() {
-    const saved = localStorage.getItem(STORAGE_KEYS.THEME);
-    return saved === 'dark' ? 'dark' : 'light';
+    try {
+      const saved = localStorage.getItem(THEME_STORAGE_KEY);
+      return saved === 'dark' ? 'dark' : 'light';
+    } catch (e) {
+      return 'light';
+    }
   }
 
   function applyTheme(theme) {
@@ -660,7 +557,9 @@ const Store = (function() {
     if (typeof document !== 'undefined' && document.documentElement) {
       document.documentElement.setAttribute('data-theme', normalized);
     }
-    localStorage.setItem(STORAGE_KEYS.THEME, normalized);
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, normalized);
+    } catch (e) {}
     updateThemeButtons(normalized);
     return normalized;
   }
@@ -681,53 +580,58 @@ const Store = (function() {
     return next;
   }
 
-  // --- Event Bookmarks & Share Links ---
-  function getSavedStorageScope() {
-    const user = getCurrentUser();
-    return user && user.email ? user.email.toLowerCase() : 'guest';
-  }
-
+  // --- Event Bookmarks (Supabase: public.saved_events) & Share Links ---
   function getSavedEventIds() {
-    const map = safeJsonParse(localStorage.getItem(STORAGE_KEYS.SAVED_EVENTS), {});
-    if (Array.isArray(map)) return map;
-    const scope = getSavedStorageScope();
-    const list = map && Array.isArray(map[scope]) ? map[scope] : [];
-    const guestList = scope !== 'guest' && map && Array.isArray(map.guest) ? map.guest : [];
-    return Array.from(new Set([...list, ...guestList]));
+    return state.savedEventIds.slice();
   }
 
   function isEventSaved(eventId) {
     if (!eventId) return false;
-    return getSavedEventIds().includes(eventId);
+    return state.savedEventIds.includes(eventId);
   }
 
-  function toggleSavedEvent(eventId) {
-    if (!eventId) return { saved: false, count: 0 };
-    const scope = getSavedStorageScope();
-    const raw = safeJsonParse(localStorage.getItem(STORAGE_KEYS.SAVED_EVENTS), {});
-    const map = Array.isArray(raw) ? { [scope]: raw } : (raw && typeof raw === 'object' ? raw : {});
-    const current = new Set(getSavedEventIds());
+  async function toggleSavedEvent(eventId) {
+    if (!eventId) return { saved: false, count: state.savedEventIds.length };
+    const client = getDb();
+    const user = getCurrentUser();
+    if (!client || !user) {
+      return {
+        saved: false,
+        requiresAuth: true,
+        count: state.savedEventIds.length,
+        message: 'Please sign in to bookmark events.'
+      };
+    }
 
-    let saved;
-    if (current.has(eventId)) {
-      current.delete(eventId);
-      saved = false;
+    const currentlySaved = state.savedEventIds.includes(eventId);
+    if (currentlySaved) {
+      const { error } = await client
+        .from('saved_events')
+        .delete()
+        .eq('user_id', user.id)
+        .eq('event_id', eventId);
+      if (error) {
+        return { saved: true, count: state.savedEventIds.length, error: error.message };
+      }
+      state.savedEventIds = state.savedEventIds.filter((id) => id !== eventId);
+      notifyChange('saved');
+      return { saved: false, count: state.savedEventIds.length };
     } else {
-      current.add(eventId);
-      saved = true;
+      const { error } = await client
+        .from('saved_events')
+        .insert({ user_id: user.id, event_id: eventId });
+      if (error) {
+        return { saved: false, count: state.savedEventIds.length, error: error.message };
+      }
+      state.savedEventIds = Array.from(new Set([...state.savedEventIds, eventId]));
+      notifyChange('saved');
+      return { saved: true, count: state.savedEventIds.length };
     }
-    const nextArr = Array.from(current);
-    map[scope] = nextArr;
-    if (scope !== 'guest' && map.guest) {
-      delete map.guest;
-    }
-    localStorage.setItem(STORAGE_KEYS.SAVED_EVENTS, JSON.stringify(map));
-    return { saved, count: nextArr.length };
   }
 
   function getSavedEvents() {
-    const ids = new Set(getSavedEventIds());
-    return getApprovedEvents().filter(evt => ids.has(evt.id));
+    const ids = new Set(state.savedEventIds);
+    return state.approvedEvents.filter((evt) => ids.has(evt.id));
   }
 
   async function shareEvent(eventIndex, eventTitle = 'CampusConnect Event') {
@@ -774,142 +678,64 @@ const Store = (function() {
     return { shared: true, method: 'fallback', url: shareUrl };
   }
 
-  // --- Auth APIs ---
+  // --- Auth State Cache (Source of Truth: Supabase Auth + public.profiles) ---
   function getCurrentUser() {
-    try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEYS.CURRENT_USER)) || null;
-    } catch (e) {
-      return null;
-    }
+    return state.currentUser;
   }
 
   function setCurrentUser(user) {
-    if (user) {
-      localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(user));
-    } else {
-      localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
-    }
+    state.currentUser = user || null;
   }
 
   function updateCurrentUserProfile(updatedFields) {
-    const user = getCurrentUser();
-    if (!user) return false;
-    const merged = { ...user, ...updatedFields };
-    setCurrentUser(merged);
-
-    const users = getUsers();
-    const idx = users.findIndex(u => u.email === user.email);
-    if (idx !== -1) {
-      users[idx] = merged;
-      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
-    }
-    return merged;
+    if (!state.currentUser) return null;
+    state.currentUser = { ...state.currentUser, ...updatedFields };
+    return state.currentUser;
   }
 
   function getUsers() {
-    try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS)) || [];
-    } catch (e) {
-      return [];
-    }
-  }
-
-  function registerUser(userData) {
-    const name = String(userData.name || '').trim();
-    const email = String(userData.email || '').trim();
-    const password = String(userData.password || '');
-    if (name.length < 2) {
-      return { success: false, message: 'Please enter your full name (at least 2 characters).' };
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return { success: false, message: 'Please enter a valid university email address.' };
-    }
-    if (password.length < 6) {
-      return { success: false, message: 'Password must be at least 6 characters.' };
-    }
-    const users = getUsers();
-    const existing = users.find(u => u.email.toLowerCase() === email.toLowerCase());
-    if (existing) {
-      return { success: false, message: 'An account with this email already exists.' };
-    }
-    // Self-registration cannot mint admin privileges
-    const safeRole = userData.role === 'organizer' ? 'organizer' : 'student';
-    const newUser = {
-      id: 'usr-' + Date.now(),
-      name,
-      email,
-      phone: String(userData.phone || '').trim(),
-      roll: String(userData.roll || 'N/A').trim(),
-      branch: String(userData.branch || 'General').trim(),
-      course: userData.course || 'Degree',
-      stream: userData.stream || 'Campus',
-      college: userData.college || 'Campus University',
-      role: safeRole,
-      bio: 'University student participating in campus events and clubs.',
-      skills: ['Teamwork', 'Communication', 'Python'],
-      badges: ['Campus Newcomer', 'Early Bird'],
-      password
-    };
-    users.push(newUser);
-    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
-    setCurrentUser(newUser);
-    return { success: true, user: newUser };
-  }
-
-  function loginUser(email, password) {
-    const users = getUsers();
-    const user = users.find(u => u.email.toLowerCase() === email.toLowerCase());
-    if (!user) {
-      return { success: false, message: 'No account found with this email address.' };
-    }
-    if (user.password !== password) {
-      return { success: false, message: 'Incorrect password. Please try again.' };
-    }
-    setCurrentUser(user);
-    return { success: true, user };
+    return state.currentUser ? [state.currentUser] : [];
   }
 
   function logout() {
     if (typeof window !== 'undefined' && window.Auth && typeof window.Auth.signOut === 'function') {
       return window.Auth.signOut();
     }
-    localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
+    state.currentUser = null;
     window.location.href = 'login.html';
   }
 
-  // --- Venue & Map APIs ---
+  // --- Venue & Map APIs (Supabase: public.venues) ---
   function getCampusVenues() {
-    return CAMPUS_VENUES;
+    return state.venues;
   }
 
   function getVenueById(id) {
     if (!id) return null;
-    return CAMPUS_VENUES.find(v => v.id === id || v.aliasId === id || v.code === id) || null;
+    return state.venues.find((v) => v.id === id || v.aliasId === id || v.code === id) || null;
   }
 
-  // --- Events APIs ---
+  // --- Events APIs (Supabase: public.events) ---
   function getApprovedEvents() {
-    try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEYS.APPROVED_EVENTS)) || [];
-    } catch (e) {
-      return [];
-    }
-  }
-
-  function setApprovedEvents(events) {
-    localStorage.setItem(STORAGE_KEYS.APPROVED_EVENTS, JSON.stringify(events));
+    return state.approvedEvents;
   }
 
   function getPendingEvents() {
-    try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEYS.PENDING_EVENTS)) || [];
-    } catch (e) {
-      return [];
-    }
+    return state.pendingEvents;
   }
 
-  function setPendingEvents(events) {
-    localStorage.setItem(STORAGE_KEYS.PENDING_EVENTS, JSON.stringify(events));
+  function getRejectedEvents() {
+    return state.rejectedEvents;
+  }
+
+  function getEventById(id) {
+    if (!id) return null;
+    return (
+      state.approvedEvents.find((e) => e.id === id) ||
+      state.pendingEvents.find((e) => e.id === id) ||
+      state.rejectedEvents.find((e) => e.id === id) ||
+      null
+    );
   }
 
   function getGoogleCalendarUrl(evt) {
@@ -928,7 +754,7 @@ const Store = (function() {
     };
     const st = parseTime24(evt.time || evt.eventTime, 10, 0);
     const enH = Math.min(23, st.h + 2);
-    const pad2 = n => String(n).padStart(2, '0');
+    const pad2 = (n) => String(n).padStart(2, '0');
     const gStart = `${startRaw}T${pad2(st.h)}${pad2(st.min)}00`;
     const gEnd = `${endRaw}T${pad2(enH)}${pad2(st.min)}00`;
     const title = encodeURIComponent(evt.title || evt.eventTitle || 'Campus Event');
@@ -998,8 +824,8 @@ const Store = (function() {
       return { valid: false, message: 'Please enter a valid 10-digit contact phone number.' };
     }
 
-    const activePool = [...getApprovedEvents(), ...getPendingEvents()].filter(e => !isEventPast(e));
-    const dupTitle = activePool.find(e => (e.title || '').trim().toLowerCase() === title.toLowerCase());
+    const activePool = [...state.approvedEvents, ...state.pendingEvents].filter((e) => !isEventPast(e));
+    const dupTitle = activePool.find((e) => (e.title || '').trim().toLowerCase() === title.toLowerCase());
     if (dupTitle) {
       return { valid: false, message: `An active or pending event titled "${dupTitle.title}" already exists.` };
     }
@@ -1016,8 +842,8 @@ const Store = (function() {
     const vNorm = String(venueName || '').trim().toLowerCase();
     if (!vNorm || !startDateStr) return null;
     const end = endDateStr || startDateStr;
-    const activePool = [...getApprovedEvents(), ...getPendingEvents()].filter(e => !isEventPast(e));
-    return activePool.find(evt => {
+    const activePool = [...state.approvedEvents, ...state.pendingEvents].filter((e) => !isEventPast(e));
+    return activePool.find((evt) => {
       const evVenue = String(evt.venue || '').trim().toLowerCase();
       if (!evVenue) return false;
       const venueMatches = evVenue === vNorm || evVenue.includes(vNorm) || vNorm.includes(evVenue);
@@ -1028,204 +854,253 @@ const Store = (function() {
     }) || null;
   }
 
-  function pitchEvent(eventData) {
+  async function pitchEvent(eventData) {
     const validation = validateEventPitch(eventData);
     if (!validation.valid) {
       throw new Error(validation.message);
     }
-    const pending = getPendingEvents();
+
+    const client = getDb();
+    const user = getCurrentUser();
+    if (!client || !user) {
+      throw new Error('Please sign in to submit an event pitch.');
+    }
+
     const cap = parseInt(eventData.capacity, 10) || 30;
     const eventType = eventData.eventType === 'Group' ? 'Group' : 'Solo';
     const minG = eventType === 'Group' ? (parseInt(eventData.minGroupSize, 10) || 2) : 1;
     const maxG = eventType === 'Group' ? (parseInt(eventData.maxGroupSize, 10) || 5) : 1;
-    const newPitch = {
-      id: 'evt-' + Date.now(),
+    const newId = 'evt-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+
+    const payload = {
+      id: newId,
       title: String(eventData.title).trim(),
       description: String(eventData.description).trim(),
       organizer: String(eventData.organizer).trim(),
       contact: String(eventData.contact).trim(),
       phone: String(eventData.phone).trim(),
-      eventType,
+      event_type: eventType,
       category: eventData.category || 'tech',
-      minGroupSize: minG,
-      maxGroupSize: maxG,
-      groupRange: eventType === 'Group' ? `${minG}-${maxG}` : '1-1',
-      startDate: eventData.startDate,
-      endDate: eventData.endDate || eventData.startDate,
-      time: eventData.time,
+      min_group_size: minG,
+      max_group_size: maxG,
+      group_range: eventType === 'Group' ? `${minG}-${maxG}` : '1-1',
+      start_date: eventData.startDate,
+      end_date: eventData.endDate || eventData.startDate,
+      time: eventData.time || '10:00 AM',
       venue: String(eventData.venue || 'Campus Venue TBD').trim(),
-      venueId: eventData.venueId || 'cs_complex',
+      venue_id: eventData.venueId || 'cs_complex',
       capacity: cap,
       spots: cap,
       rating: 5.0,
-      reviewCount: 0,
+      review_count: 0,
       status: 'pending',
-      creatorEmail: getCurrentUser() ? getCurrentUser().email : eventData.contact,
-      createdAt: new Date().toISOString()
+      is_live_now: false,
+      creator_id: user.id,
+      creator_email: user.email
     };
-    pending.push(newPitch);
-    setPendingEvents(pending);
 
-    addNotification({
+    const { data, error } = await client.from('events').insert(payload).select().single();
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    const created = mapEventRow(data);
+    state.pendingEvents.unshift(created);
+
+    await addNotification({
       title: 'Event Pitch Submitted',
-      message: `"${newPitch.title}" is awaiting Admin review.`,
+      message: `"${created.title}" is awaiting Admin review.`,
       link: 'my_events.html'
     });
 
-    return newPitch;
+    notifyChange('events');
+    return created;
   }
 
-  function approveEvent(index) {
-    const pending = getPendingEvents();
-    if (index < 0 || index >= pending.length) return false;
-    const approved = getApprovedEvents();
-    const event = pending.splice(index, 1)[0];
-    event.status = 'approved';
-    event.spots = event.capacity;
-    approved.push(event);
-    setApprovedEvents(approved);
-    setPendingEvents(pending);
+  async function approveEvent(indexOrId) {
+    const evt = typeof indexOrId === 'string'
+      ? state.pendingEvents.find((e) => e.id === indexOrId)
+      : state.pendingEvents[indexOrId];
+    if (!evt) return { success: false, message: 'Pending event not found.' };
 
-    addNotification({
+    const client = getDb();
+    if (!client) return { success: false, message: 'Database unavailable.' };
+
+    const { data, error } = await client
+      .from('events')
+      .update({ status: 'approved', spots: evt.capacity })
+      .eq('id', evt.id)
+      .select()
+      .single();
+
+    if (error) {
+      return { success: false, message: error.message };
+    }
+
+    const approved = mapEventRow(data);
+    state.pendingEvents = state.pendingEvents.filter((e) => e.id !== evt.id);
+    state.approvedEvents.push(approved);
+    state.approvedEvents.sort((a, b) => (a.startDate || '').localeCompare(b.startDate || ''));
+
+    await addNotification({
       title: 'Event Approved',
-      message: `"${event.title}" is now published on the campus catalog.`,
+      message: `"${approved.title}" is now published on the campus catalog.`,
       link: 'index.html'
     });
 
-    return true;
+    notifyChange('events');
+    return { success: true, event: approved };
   }
 
-  function getRejectedEvents() {
-    const parsed = safeJsonParse(localStorage.getItem('cc_rejectedEvents'), []);
-    return Array.isArray(parsed) ? parsed : [];
-  }
+  async function rejectEvent(indexOrId, reason = 'Not aligned with schedule.') {
+    const evt = typeof indexOrId === 'string'
+      ? state.pendingEvents.find((e) => e.id === indexOrId)
+      : state.pendingEvents[indexOrId];
+    if (!evt) return { success: false, message: 'Pending event not found.' };
 
-  function rejectEvent(index, reason = 'Not aligned with schedule.') {
-    const pending = getPendingEvents();
-    if (index < 0 || index >= pending.length) return false;
-    const rejected = pending.splice(index, 1)[0];
-    rejected.status = 'rejected';
-    rejected.rejectionReason = reason;
+    const client = getDb();
+    if (!client) return { success: false, message: 'Database unavailable.' };
 
-    const rejectedList = getRejectedEvents();
-    rejectedList.push(rejected);
-    localStorage.setItem('cc_rejectedEvents', JSON.stringify(rejectedList));
-    setPendingEvents(pending);
+    const { data, error } = await client
+      .from('events')
+      .update({ status: 'rejected', rejection_reason: reason })
+      .eq('id', evt.id)
+      .select()
+      .single();
 
-    addNotification({
+    if (error) {
+      return { success: false, message: error.message };
+    }
+
+    const rejected = mapEventRow(data);
+    state.pendingEvents = state.pendingEvents.filter((e) => e.id !== evt.id);
+    state.rejectedEvents.unshift(rejected);
+
+    await addNotification({
       title: 'Pitch Update',
       message: `"${rejected.title}" review note: ${reason}`,
       link: 'my_events.html'
     });
 
-    return true;
+    notifyChange('events');
+    return { success: true, event: rejected };
   }
 
-  function deleteApprovedEvent(index) {
-    const approved = getApprovedEvents();
-    if (index < 0 || index >= approved.length) return false;
-    approved.splice(index, 1);
-    setApprovedEvents(approved);
-    return true;
+  async function deleteApprovedEvent(indexOrId) {
+    const evt = typeof indexOrId === 'string'
+      ? state.approvedEvents.find((e) => e.id === indexOrId)
+      : state.approvedEvents[indexOrId];
+    if (!evt) return { success: false, message: 'Event not found.' };
+
+    const client = getDb();
+    if (!client) return { success: false, message: 'Database unavailable.' };
+
+    const { error } = await client.from('events').delete().eq('id', evt.id);
+    if (error) {
+      return { success: false, message: error.message };
+    }
+
+    state.approvedEvents = state.approvedEvents.filter((e) => e.id !== evt.id);
+    state.bookings = state.bookings.filter((b) => b.eventId !== evt.id);
+    notifyChange('events');
+    return { success: true };
   }
 
-  // --- Bookings APIs ---
+  // --- Bookings APIs (Supabase RPCs: create_booking, cancel_booking) ---
   function getBookings() {
-    try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEYS.BOOKINGS)) || [];
-    } catch (e) {
-      return [];
-    }
-  }
-
-  function bookEvent(eventIndex, details) {
-    const events = getApprovedEvents();
-    if (!events[eventIndex]) {
-      return { success: false, message: 'Event not found.' };
-    }
-    const event = events[eventIndex];
-    const groupCount = parseInt(details.groupSize) || 1;
-
-    if (event.spots < groupCount) {
-      return { success: false, message: `Only ${event.spots} spots remaining.` };
-    }
-
-    event.spots -= groupCount;
-    events[eventIndex] = event;
-    setApprovedEvents(events);
-
-    const ticketId = 'TKT-' + Math.floor(100000 + Math.random() * 900000);
-    const newBooking = {
-      id: ticketId,
-      eventId: event.id || ('evt-' + eventIndex),
-      eventIndex: eventIndex,
-      eventTitle: event.title,
-      eventCategory: event.category || 'tech',
-      eventDate: event.startDate,
-      eventEndDate: event.endDate,
-      eventTime: event.time,
-      venue: event.venue || 'Campus Main Ground',
-      eventType: event.eventType,
-      bookingType: details.bookingType || event.eventType,
-      groupSize: groupCount,
-      attendeeName: details.name,
-      attendeeEmail: details.email,
-      attendeePhone: details.phone,
-      rollNumber: details.rollNumber || details.roll || 'N/A',
-      branch: details.branch || '',
-      course: details.course || '',
-      collegeDetails: details.collegeDetails || '',
-      bookedAt: new Date().toISOString()
-    };
-
-    const bookings = getBookings();
-    bookings.push(newBooking);
-    localStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(bookings));
-
-    addNotification({
-      title: `Pass Reserved (${ticketId})`,
-      message: `Your pass for "${event.title}" is confirmed.`,
-      link: 'my_events.html'
-    });
-
-    return { success: true, booking: newBooking, ticketId };
-  }
-
-  function cancelBooking(bookingId) {
-    const bookings = getBookings();
-    const idx = bookings.findIndex(b => b.id === bookingId);
-    if (idx === -1) return { success: false, message: 'Booking not found.' };
-
-    const booking = bookings[idx];
-    const events = getApprovedEvents();
-    const event = events.find(e => e.title === booking.eventTitle);
-    if (event) {
-      event.spots = Math.min(event.capacity, event.spots + (booking.groupSize || 1));
-      setApprovedEvents(events);
-    }
-
-    bookings.splice(idx, 1);
-    localStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(bookings));
-
-    addNotification({
-      title: 'Pass Canceled',
-      message: `Your booking for "${booking.eventTitle}" was canceled and spot released.`,
-      link: 'my_events.html'
-    });
-
-    return { success: true, message: 'Booking successfully canceled.' };
+    return state.bookings;
   }
 
   function getUserBookings(email) {
-    const bookings = getBookings();
-    if (!email) return bookings;
-    return bookings.filter(b => b.attendeeEmail.toLowerCase() === email.toLowerCase());
+    if (!email) return state.bookings;
+    const norm = email.toLowerCase();
+    const user = getCurrentUser();
+    return state.bookings.filter((b) => {
+      if (user && b.userId && b.userId === user.id) return true;
+      return (b.attendeeEmail || '').toLowerCase() === norm;
+    });
+  }
+
+  async function bookEvent(eventIndexOrId, details) {
+    const event = typeof eventIndexOrId === 'string'
+      ? state.approvedEvents.find((e) => e.id === eventIndexOrId)
+      : state.approvedEvents[eventIndexOrId];
+    if (!event) {
+      return { success: false, message: 'Event not found.' };
+    }
+
+    const client = getDb();
+    if (!client) {
+      return { success: false, message: 'Database connection unavailable.' };
+    }
+
+    const groupCount = parseInt(details.groupSize, 10) || 1;
+    const { data, error } = await client.rpc('create_booking', {
+      p_event_id: event.id,
+      p_name: details.name || '',
+      p_email: details.email || '',
+      p_phone: details.phone || '',
+      p_roll_number: details.rollNumber || details.roll || 'N/A',
+      p_branch: details.branch || '',
+      p_course: details.course || '',
+      p_college_details: details.collegeDetails || '',
+      p_booking_type: details.bookingType || event.eventType || 'Solo',
+      p_group_size: groupCount
+    });
+
+    if (error) {
+      return { success: false, message: error.message };
+    }
+    if (!data || !data.success) {
+      return { success: false, message: (data && data.message) || 'Could not complete reservation.' };
+    }
+
+    const booking = mapBookingRow(data.booking);
+    state.bookings.unshift(booking);
+    if (typeof data.remainingSpots === 'number') {
+      event.spots = data.remainingSpots;
+    }
+
+    // Refresh notifications quietly so top-bar badge reflects DB notification
+    await refreshNotificationsFromDb();
+    notifyChange('bookings');
+
+    return { success: true, booking, ticketId: data.ticketId };
+  }
+
+  async function cancelBooking(bookingId) {
+    const client = getDb();
+    if (!client) return { success: false, message: 'Database unavailable.' };
+
+    const existing = state.bookings.find((b) => b.id === bookingId);
+    const { data, error } = await client.rpc('cancel_booking', {
+      p_booking_id: bookingId
+    });
+
+    if (error) {
+      return { success: false, message: error.message };
+    }
+    if (!data || !data.success) {
+      return { success: false, message: (data && data.message) || 'Could not cancel booking.' };
+    }
+
+    state.bookings = state.bookings.filter((b) => b.id !== bookingId);
+    if (existing) {
+      const evt = state.approvedEvents.find((e) => e.id === existing.eventId);
+      if (evt) {
+        evt.spots = Math.min(evt.capacity, evt.spots + (existing.groupSize || 1));
+      }
+    }
+    await refreshNotificationsFromDb();
+    notifyChange('bookings');
+
+    return { success: true, message: data.message || 'Booking successfully canceled.' };
   }
 
   // --- Skill Matchmaking Engine ---
-  function calculateSynergyScore(userSkills = [], lookingForText = '', currentSquadRoles = []) {
+  function calculateSynergyScore(userSkills = [], lookingForText = '') {
     const userSkillsArr = Array.isArray(userSkills) ? userSkills : [];
-    const normalizedUser = userSkillsArr.map(s => String(s).toLowerCase().trim());
+    const normalizedUser = userSkillsArr.map((s) => String(s).toLowerCase().trim());
     const lookingLower = (lookingForText || '').toLowerCase();
 
     let score = 55;
@@ -1239,7 +1114,7 @@ const Store = (function() {
       pitch: ['presentation', 'pitch', 'leadership', 'management', 'teamwork']
     };
 
-    normalizedUser.forEach(skill => {
+    normalizedUser.forEach((skill) => {
       if (lookingLower.includes(skill)) {
         score += 14;
         matchedSkills.push(skill);
@@ -1247,18 +1122,18 @@ const Store = (function() {
     });
 
     let userPillars = 0;
-    Object.values(keyCategories).forEach(cat => {
-      if (cat.some(k => normalizedUser.some(u => u.includes(k) || k.includes(u)))) userPillars++;
+    Object.values(keyCategories).forEach((cat) => {
+      if (cat.some((k) => normalizedUser.some((u) => u.includes(k) || k.includes(u)))) userPillars++;
     });
 
     score += userPillars * 5;
     score = Math.min(98, Math.max(50, score));
 
     const breakdown = {
-      frontend: normalizedUser.some(s => keyCategories.frontend.some(k => s.includes(k))) ? 90 : 35,
-      backend: normalizedUser.some(s => keyCategories.backend.some(k => s.includes(k))) ? 85 : 30,
-      ai: normalizedUser.some(s => keyCategories.ai.some(k => s.includes(k))) ? 95 : 25,
-      design: normalizedUser.some(s => keyCategories.design.some(k => s.includes(k))) ? 88 : 40,
+      frontend: normalizedUser.some((s) => keyCategories.frontend.some((k) => s.includes(k))) ? 90 : 35,
+      backend: normalizedUser.some((s) => keyCategories.backend.some((k) => s.includes(k))) ? 85 : 30,
+      ai: normalizedUser.some((s) => keyCategories.ai.some((k) => s.includes(k))) ? 95 : 25,
+      design: normalizedUser.some((s) => keyCategories.design.some((k) => s.includes(k))) ? 88 : 40,
       pitch: 75
     };
 
@@ -1351,257 +1226,447 @@ const Store = (function() {
     return templates[category] || templates.tech;
   }
 
-  // --- Live Hub APIs ---
-  function getLiveQuestions() {
-    try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEYS.LIVE_QUESTIONS)) || [];
-    } catch (e) {
-      return [];
-    }
+  // --- Squads APIs (Supabase: public.squads & RPC join_squad) ---
+  function getEventSquads(eventId) {
+    if (!eventId) return [];
+    return state.squadsByEvent[eventId] || [];
   }
 
-  function submitLiveQuestion(author, text) {
-    const list = getLiveQuestions();
-    const newQ = {
-      id: 'q-' + Date.now(),
-      author: author || 'Attendee',
-      question: text,
+  async function loadEventSquads(eventId) {
+    const client = getDb();
+    if (!client || !eventId) return getEventSquads(eventId);
+    const { data, error } = await client
+      .from('squads')
+      .select('*')
+      .eq('event_id', eventId)
+      .order('created_at', { ascending: true });
+    if (!error) {
+      state.squadsByEvent[eventId] = (data || []).map(mapSquadRow);
+    }
+    return getEventSquads(eventId);
+  }
+
+  async function createSquad(eventId, squadData) {
+    const client = getDb();
+    const user = getCurrentUser();
+    if (!client || !user) {
+      return { success: false, message: 'Please sign in to create a squad.' };
+    }
+
+    const evt = getEventById(eventId);
+    if (!evt) return { success: false, message: 'Event not found.' };
+
+    const leaderName = user.name || 'Student Lead';
+    const leaderRole = String(squadData.leaderRole || 'Lead').trim();
+    const name = String(squadData.name || '').trim();
+    const newId = 'sqd-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+
+    const payload = {
+      id: newId,
+      event_id: evt.id,
+      event_title: evt.title,
+      name,
+      leader_id: user.id,
+      leader_name: leaderName,
+      leader_role: leaderRole,
+      looking_for: String(squadData.lookingFor || '').trim(),
+      contact: String(squadData.contact || user.email || '').trim(),
+      members: [{ name: leaderName, role: leaderRole, userId: user.id }],
+      auto_booked: false
+    };
+
+    const { data, error } = await client.from('squads').insert(payload).select().single();
+    if (error) {
+      if (error.code === '23505') {
+        return { success: false, message: `A squad named "${name}" already exists for this event.` };
+      }
+      return { success: false, message: error.message };
+    }
+
+    const created = mapSquadRow(data);
+    if (!state.squadsByEvent[evt.id]) state.squadsByEvent[evt.id] = [];
+    state.squadsByEvent[evt.id].push(created);
+    notifyChange('squads');
+    return { success: true, squad: created };
+  }
+
+  async function joinSquad(squadId, memberName, memberRole) {
+    const client = getDb();
+    if (!client) return { success: false, message: 'Database unavailable.' };
+
+    const { data, error } = await client.rpc('join_squad', {
+      p_squad_id: squadId,
+      p_member_name: memberName,
+      p_member_role: memberRole
+    });
+
+    if (error) return { success: false, message: error.message };
+    if (!data || !data.success) {
+      return { success: false, message: (data && data.message) || 'Could not join squad.' };
+    }
+
+    const updated = mapSquadRow(data.squad);
+    const list = state.squadsByEvent[updated.eventId] || [];
+    const idx = list.findIndex((s) => s.id === updated.id);
+    if (idx >= 0) {
+      list[idx] = updated;
+    } else {
+      list.push(updated);
+    }
+    state.squadsByEvent[updated.eventId] = list;
+    notifyChange('squads');
+
+    return {
+      success: true,
+      squad: updated,
+      shouldAutoBook: Boolean(data.shouldAutoBook)
+    };
+  }
+
+  // --- Squad Chat APIs (Supabase: public.squad_messages) ---
+  function getSquadMessages(squadName) {
+    return state.squadChats[squadName] || [];
+  }
+
+  async function loadSquadMessages(squadName) {
+    const client = getDb();
+    if (!client || !squadName) return getSquadMessages(squadName);
+
+    const { data, error } = await client
+      .from('squad_messages')
+      .select('*')
+      .eq('squad_name', squadName)
+      .order('sent_at', { ascending: true })
+      .limit(100);
+
+    if (!error) {
+      state.squadChats[squadName] = (data || []).map(mapSquadMessageRow);
+    }
+    return state.squadChats[squadName] || [];
+  }
+
+  async function postSquadMessage(squadName, sender, role, message, squadId = null) {
+    const client = getDb();
+    const user = getCurrentUser();
+    if (!client || !user) {
+      return { success: false, message: 'Please sign in to send messages.' };
+    }
+
+    const payload = {
+      squad_id: squadId || null,
+      squad_name: squadName,
+      user_id: user.id,
+      sender: sender || user.name || 'Student',
+      role: role || user.branch || 'Member',
+      message: String(message || '').trim()
+    };
+
+    const { data, error } = await client.from('squad_messages').insert(payload).select().single();
+    if (error) {
+      return { success: false, message: error.message };
+    }
+
+    const mapped = mapSquadMessageRow(data);
+    if (!state.squadChats[squadName]) state.squadChats[squadName] = [];
+    state.squadChats[squadName].push(mapped);
+    return { success: true, messages: state.squadChats[squadName] };
+  }
+
+  // --- Live Hub APIs (Supabase: live_questions, project_showcase, claimed_drops) ---
+  function getLiveQuestions() {
+    return state.liveQuestions;
+  }
+
+  async function submitLiveQuestion(author, text, eventId = 'evt-1') {
+    const client = getDb();
+    const user = getCurrentUser();
+    if (!client || !user) return state.liveQuestions;
+
+    const payload = {
+      id: 'q-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+      event_id: eventId,
+      user_id: user.id,
+      author: author || user.name || 'Attendee',
+      question: String(text || '').trim(),
       upvotes: 1,
       answered: false
     };
-    list.unshift(newQ);
-    localStorage.setItem(STORAGE_KEYS.LIVE_QUESTIONS, JSON.stringify(list));
-    return list;
+
+    const { data, error } = await client.from('live_questions').insert(payload).select().single();
+    if (error) {
+      showToast(error.message, 'error');
+      return state.liveQuestions;
+    }
+
+    state.liveQuestions.unshift(mapLiveQuestionRow(data));
+    return state.liveQuestions;
   }
 
-  function upvoteLiveQuestion(id) {
-    const list = getLiveQuestions();
-    const q = list.find(item => item.id === id);
-    if (q) {
-      q.upvotes++;
-      localStorage.setItem(STORAGE_KEYS.LIVE_QUESTIONS, JSON.stringify(list));
+  async function upvoteLiveQuestion(id) {
+    const client = getDb();
+    if (!client) return state.liveQuestions;
+
+    const { data, error } = await client.rpc('upvote_live_question', { p_id: id });
+    if (error || !data || !data.success) {
+      showToast((error && error.message) || (data && data.message) || 'Could not upvote.', 'error');
+      return state.liveQuestions;
     }
-    return list;
+
+    const q = state.liveQuestions.find((item) => item.id === id);
+    if (q) q.upvotes = data.upvotes;
+    return state.liveQuestions;
   }
 
   function getProjectShowcase() {
-    try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEYS.PROJECT_SHOWCASE)) || [];
-    } catch (e) {
-      return [];
-    }
+    return state.projectShowcase;
   }
 
-  function submitProject(data) {
-    const list = getProjectShowcase();
-    const newProj = {
-      id: 'proj-' + Date.now(),
-      squadName: data.squadName,
-      title: data.title,
-      tags: data.tags || ['Web', 'AI'],
+  async function submitProject(data, eventId = 'evt-1') {
+    const client = getDb();
+    const user = getCurrentUser();
+    if (!client || !user) return state.projectShowcase;
+
+    const payload = {
+      id: 'proj-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+      event_id: eventId,
+      user_id: user.id,
+      squad_name: String(data.squadName || '').trim(),
+      title: String(data.title || '').trim(),
+      tags: Array.isArray(data.tags) && data.tags.length ? data.tags : ['Web', 'AI'],
       votes: 1,
-      repo: data.repo || 'https://github.com'
+      repo: String(data.repo || 'https://github.com').trim()
     };
-    list.unshift(newProj);
-    localStorage.setItem(STORAGE_KEYS.PROJECT_SHOWCASE, JSON.stringify(list));
-    return list;
+
+    const { data: row, error } = await client.from('project_showcase').insert(payload).select().single();
+    if (error) {
+      showToast(error.message, 'error');
+      return state.projectShowcase;
+    }
+
+    state.projectShowcase.unshift(mapProjectRow(row));
+    return state.projectShowcase;
   }
 
-  function voteProject(id) {
-    const list = getProjectShowcase();
-    const proj = list.find(p => p.id === id);
-    if (proj) {
-      proj.votes++;
-      localStorage.setItem(STORAGE_KEYS.PROJECT_SHOWCASE, JSON.stringify(list));
+  async function voteProject(id) {
+    const client = getDb();
+    if (!client) return state.projectShowcase;
+
+    const { data, error } = await client.rpc('vote_project', { p_id: id });
+    if (error || !data || !data.success) {
+      showToast((error && error.message) || (data && data.message) || 'Could not vote.', 'error');
+      return state.projectShowcase;
     }
-    return list;
+
+    const proj = state.projectShowcase.find((p) => p.id === id);
+    if (proj) proj.votes = data.votes;
+    return state.projectShowcase;
   }
 
   function getClaimedDrops() {
-    try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEYS.CLAIMED_DROPS)) || [];
-    } catch (e) {
-      return [];
-    }
+    return state.claimedDrops;
   }
 
-  function claimSecretDrop(code) {
-    const validCodes = {
-      'HACK-AI-2026': { title: 'AI Synthesizer 2026', rarity: 'Legendary', event: 'HackCampus 2026' },
-      'CULTURE-AURA': { title: 'Indie Stage Performer', rarity: 'Epic', event: 'Aura 2026' },
-      'CAMPUS-VIP': { title: 'Campus Founding Member', rarity: 'Rare', event: 'All-Access' },
-      'SPORTS-CHAMP': { title: 'Golden Boot Striker', rarity: 'Epic', event: 'Football Cup' }
-    };
+  async function claimSecretDrop(code) {
+    const client = getDb();
+    if (!client) return { success: false, message: 'Database unavailable.' };
 
-    const clean = code.trim().toUpperCase();
-    if (!validCodes[clean]) {
-      return { success: false, message: 'Invalid or expired attendance badge code.' };
+    const { data, error } = await client.rpc('claim_secret_drop', { p_code: code });
+    if (error) return { success: false, message: error.message };
+    if (!data || !data.success) {
+      return { success: false, message: (data && data.message) || 'Invalid attendance badge code.' };
     }
 
-    const claimed = getClaimedDrops();
-    if (claimed.includes(clean)) {
-      return { success: false, message: 'You have already claimed this event badge.' };
+    const clean = data.badge.code;
+    if (!state.claimedDrops.includes(clean)) {
+      state.claimedDrops.push(clean);
     }
-
-    claimed.push(clean);
-    localStorage.setItem(STORAGE_KEYS.CLAIMED_DROPS, JSON.stringify(claimed));
-
-    const user = getCurrentUser();
-    if (user) {
-      if (!user.badges) user.badges = [];
-      if (!user.badges.includes(validCodes[clean].title)) {
-        user.badges.push(validCodes[clean].title);
-        updateCurrentUserProfile({ badges: user.badges });
+    if (state.currentUser) {
+      const badges = Array.isArray(state.currentUser.badges) ? state.currentUser.badges.slice() : [];
+      if (!badges.includes(data.badge.title)) {
+        badges.push(data.badge.title);
+        state.currentUser = { ...state.currentUser, badges };
       }
     }
-
-    addNotification({
-      title: 'Attendance Badge Unlocked',
-      message: `Claimed "${validCodes[clean].title}" (${validCodes[clean].rarity}).`,
-      link: 'profile.html'
-    });
-
-    return { success: true, badge: validCodes[clean] };
+    await refreshNotificationsFromDb();
+    return { success: true, badge: data.badge };
   }
 
-  // --- Notifications APIs ---
+  // --- Notifications APIs (Supabase: public.notifications) ---
   function getNotifications() {
-    try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEYS.NOTIFICATIONS)) || [];
-    } catch (e) {
-      return [];
+    return state.notifications;
+  }
+
+  async function refreshNotificationsFromDb() {
+    const client = getDb();
+    const user = getCurrentUser();
+    if (!client) return state.notifications;
+
+    const query = user
+      ? client.from('notifications').select('*').or(`user_id.eq.${user.id},user_id.is.null`).order('created_at', { ascending: false }).limit(25)
+      : client.from('notifications').select('*').is('user_id', null).order('created_at', { ascending: false }).limit(15);
+
+    const { data, error } = await query;
+    if (!error) {
+      state.notifications = (data || []).map(mapNotificationRow);
+      refreshNotificationWidgetFull();
     }
+    return state.notifications;
   }
 
-  function addNotification({ title, message, link }) {
-    const list = getNotifications();
-    list.unshift({
-      id: 'notif-' + Date.now(),
-      title,
-      message,
-      time: 'Just now',
-      read: false,
-      link: link || '#'
-    });
-    localStorage.setItem(STORAGE_KEYS.NOTIFICATIONS, JSON.stringify(list));
+  async function addNotification({ title, message, link }) {
+    const client = getDb();
+    const user = getCurrentUser();
+    if (!client || !user) return null;
+
+    const payload = {
+      id: 'notif-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+      user_id: user.id,
+      title: String(title || '').trim(),
+      message: String(message || '').trim(),
+      link: link || '#',
+      is_read: false
+    };
+
+    const { data, error } = await client.from('notifications').insert(payload).select().single();
+    if (error) return null;
+
+    const mapped = mapNotificationRow(data);
+    state.notifications.unshift(mapped);
+    refreshNotificationWidgetFull();
+    return mapped;
   }
 
-  function markAllNotificationsRead() {
-    const list = getNotifications();
-    list.forEach(n => n.read = true);
-    localStorage.setItem(STORAGE_KEYS.NOTIFICATIONS, JSON.stringify(list));
+  async function markAllNotificationsRead() {
+    state.notifications.forEach((n) => { n.read = true; });
+    refreshNotificationWidget();
+
+    const client = getDb();
+    const user = getCurrentUser();
+    if (!client || !user) return;
+
+    await client
+      .from('notifications')
+      .update({ is_read: true })
+      .eq('user_id', user.id)
+      .eq('is_read', false);
   }
 
   function getUnreadNotificationCount() {
-    return getNotifications().filter(n => !n.read).length;
+    return state.notifications.filter((n) => !n.read).length;
   }
 
-  // --- Reviews & Gallery APIs ---
+  // --- Reviews & Gallery APIs (Supabase: public.reviews) ---
   function getReviews() {
-    try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEYS.REVIEWS)) || [];
-    } catch (e) {
-      return [];
-    }
+    return state.reviews;
   }
 
-  function addReview(reviewData) {
-    const list = getReviews();
-    const newRev = {
-      id: 'rev-' + Date.now(),
-      eventTitle: reviewData.eventTitle,
-      reviewerName: reviewData.reviewerName || 'Student',
-      reviewerBranch: reviewData.reviewerBranch || 'General',
-      rating: parseInt(reviewData.rating) || 5,
-      comment: reviewData.comment,
-      date: new Date().toISOString().split('T')[0],
-      photoUrl: reviewData.photoUrl || ''
-    };
-    list.unshift(newRev);
-    localStorage.setItem(STORAGE_KEYS.REVIEWS, JSON.stringify(list));
-
-    const events = getApprovedEvents();
-    const evt = events.find(e => e.title === reviewData.eventTitle);
-    if (evt) {
-      const eventReviews = list.filter(r => r.eventTitle === evt.title);
-      const avg = (eventReviews.reduce((sum, r) => sum + r.rating, 0) / eventReviews.length).toFixed(1);
-      evt.rating = parseFloat(avg);
-      evt.reviewCount = eventReviews.length;
-      setApprovedEvents(events);
+  async function addReview(reviewData) {
+    const client = getDb();
+    const user = getCurrentUser();
+    if (!client || !user) {
+      throw new Error('Please sign in to post a review.');
     }
 
-    addNotification({
+    const evt = state.approvedEvents.find((e) => e.title === reviewData.eventTitle);
+    const payload = {
+      id: 'rev-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+      event_id: evt ? evt.id : null,
+      event_title: reviewData.eventTitle,
+      user_id: user.id,
+      reviewer_name: reviewData.reviewerName || user.name || 'Student',
+      reviewer_branch: reviewData.reviewerBranch || user.branch || 'General',
+      rating: parseInt(reviewData.rating, 10) || 5,
+      comment: String(reviewData.comment || '').trim(),
+      photo_url: String(reviewData.photoUrl || '').trim(),
+      review_date: getLocalTodayStr()
+    };
+
+    const { data, error } = await client.from('reviews').insert(payload).select().single();
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    const newRev = mapReviewRow(data);
+    state.reviews.unshift(newRev);
+
+    // Refresh approved events so trigger-updated ratings are reflected
+    const { data: evtRows } = await client
+      .from('events')
+      .select('*')
+      .eq('status', 'approved')
+      .order('start_date', { ascending: true });
+    if (evtRows) {
+      state.approvedEvents = evtRows.map(mapEventRow);
+    }
+
+    await addNotification({
       title: 'Review Published',
       message: `Your review for "${newRev.eventTitle}" is live.`,
       link: 'reviews.html'
     });
 
+    notifyChange('reviews');
     return newRev;
   }
 
-  // --- Squad Chat APIs ---
-  function getSquadChats() {
-    try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEYS.SQUAD_CHATS)) || {};
-    } catch (e) {
-      return {};
-    }
-  }
-
-  function getSquadMessages(squadName) {
-    const chats = getSquadChats();
-    return chats[squadName] || [];
-  }
-
-  function postSquadMessage(squadName, sender, role, message) {
-    const chats = getSquadChats();
-    if (!chats[squadName]) chats[squadName] = [];
-    const now = new Date();
-    const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    chats[squadName].push({
-      sender,
-      role: role || 'Member',
-      message,
-      time: timeStr
-    });
-    localStorage.setItem(STORAGE_KEYS.SQUAD_CHATS, JSON.stringify(chats));
-    return chats[squadName];
-  }
-
-  // --- Check-ins & Gate Desk APIs ---
+  // --- Check-ins & Gate Desk APIs (Supabase: public.checkins, Admin only) ---
   function getCheckIns() {
-    try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEYS.CHECKINS)) || {};
-    } catch (e) {
-      return {};
-    }
+    return state.checkins;
   }
 
-  function checkInTicket(ticketId) {
-    const bookings = getBookings();
-    const booking = bookings.find(b => b.id.toUpperCase() === ticketId.trim().toUpperCase());
+  async function checkInTicket(ticketId) {
+    const cleanId = String(ticketId || '').trim().toUpperCase();
+    const booking = state.bookings.find((b) => b.id.toUpperCase() === cleanId);
     if (!booking) {
-      return { success: false, message: 'Invalid Ticket ID. Pass not found in system.' };
+      return { success: false, message: 'Invalid Ticket ID. Pass not found in database.' };
     }
 
-    const checkins = getCheckIns();
-    if (checkins[booking.id]) {
+    if (state.checkins[booking.id]) {
       return {
         success: false,
         alreadyCheckedIn: true,
-        checkedInAt: checkins[booking.id].time,
+        checkedInAt: state.checkins[booking.id].time,
         booking,
-        message: `Already checked in at ${checkins[booking.id].time}.`
+        message: `Already checked in at ${state.checkins[booking.id].time}.`
       };
     }
 
+    const client = getDb();
+    const user = getCurrentUser();
+    if (!client || !user) {
+      return { success: false, message: 'Administrator authentication required.' };
+    }
+
     const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    checkins[booking.id] = {
+    const dateStr = getLocalTodayStr();
+    const verifiedBy = user.name || 'Gate Staff';
+
+    const { error } = await client.from('checkins').insert({
+      ticket_id: booking.id,
+      checked_in_time: timeStr,
+      checked_in_date: dateStr,
+      verified_by: verifiedBy,
+      verified_by_id: user.id
+    });
+
+    if (error) {
+      if (error.code === '23505') {
+        return {
+          success: false,
+          alreadyCheckedIn: true,
+          checkedInAt: 'earlier',
+          booking,
+          message: 'Pass has already been checked in.'
+        };
+      }
+      return { success: false, message: error.message };
+    }
+
+    state.checkins[booking.id] = {
       time: timeStr,
-      date: new Date().toISOString().split('T')[0],
-      verifiedBy: getCurrentUser() ? getCurrentUser().name : 'Gate Staff'
+      date: dateStr,
+      verifiedBy
     };
-    localStorage.setItem(STORAGE_KEYS.CHECKINS, JSON.stringify(checkins));
 
     return {
       success: true,
@@ -1614,11 +1679,11 @@ const Store = (function() {
   // --- Campus Assistant ---
   function queryCampusBot(question) {
     const q = question.toLowerCase();
-    const events = getApprovedEvents();
+    const events = state.approvedEvents;
     const user = getCurrentUser();
 
     if (q.includes('live') || q.includes('now') || q.includes('ongoing')) {
-      const liveEvts = events.filter(e => e.isLiveNow);
+      const liveEvts = events.filter((e) => e.isLiveNow);
       if (liveEvts.length > 0) {
         return {
           answer: `<strong>${escapeHtml(liveEvts[0].title)}</strong> is currently live at <strong>${escapeHtml(liveEvts[0].venue)}</strong>. Check live venue capacity and details in Campus Venues.`,
@@ -1630,7 +1695,7 @@ const Store = (function() {
     }
 
     if (q.includes('hackathon') || q.includes('coding') || q.includes('tech')) {
-      const techIdx = events.findIndex(e => e.category === 'tech');
+      const techIdx = events.findIndex((e) => e.category === 'tech');
       const targetIdx = techIdx >= 0 ? techIdx : 0;
       return {
         answer: `We have <strong>${escapeHtml(events[targetIdx] ? events[targetIdx].title : 'HackCampus 2026')}</strong> open for registration.`,
@@ -1759,24 +1824,26 @@ const Store = (function() {
     }, 220);
   }
 
-  // --- Reset to default ---
-  function resetAllData() {
-    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(DEFAULT_USERS));
-    localStorage.setItem(STORAGE_KEYS.APPROVED_EVENTS, JSON.stringify(DEFAULT_EVENTS));
-    localStorage.setItem(STORAGE_KEYS.PENDING_EVENTS, JSON.stringify(DEFAULT_PENDING_EVENTS));
-    localStorage.setItem(STORAGE_KEYS.NOTIFICATIONS, JSON.stringify(DEFAULT_NOTIFICATIONS));
-    localStorage.setItem(STORAGE_KEYS.REVIEWS, JSON.stringify(DEFAULT_REVIEWS));
-    localStorage.setItem(STORAGE_KEYS.LIVE_QUESTIONS, JSON.stringify(DEFAULT_LIVE_QUESTIONS));
-    localStorage.setItem(STORAGE_KEYS.PROJECT_SHOWCASE, JSON.stringify(DEFAULT_PROJECTS));
-    localStorage.setItem(STORAGE_KEYS.CLAIMED_DROPS, JSON.stringify(['CAMPUS-VIP']));
-    localStorage.setItem(STORAGE_KEYS.CHECKINS, JSON.stringify({}));
+  // --- Safe Sample Data Seed (Admin-only RPC) ---
+  async function resetAllData() {
+    const client = getDb();
+    if (!client) return { success: false, message: 'Database unavailable.' };
+
+    const { data, error } = await client.rpc('seed_sample_data');
+    if (error) return { success: false, message: error.message };
+    if (!data || !data.success) {
+      return { success: false, message: (data && data.message) || 'Could not restore sample data.' };
+    }
+
+    await syncFromDb();
+    return { success: true, message: data.message };
   }
 
   // --- UI Components Shared Helpers ---
   function renderSidebar(activeKey = 'home') {
     const user = getCurrentUser();
     const isAdmin = user && user.role === 'admin';
-    const pendingCount = getPendingEvents().length;
+    const pendingCount = state.pendingEvents.length;
 
     const navItems = [
       { key: 'home', label: 'Explore Events', iconName: 'compass', href: 'index.html' },
@@ -1788,17 +1855,7 @@ const Store = (function() {
       { key: 'profile', label: 'Profile & Credentials', iconName: 'award', href: 'profile.html' }
     ];
 
-    if (isAdmin) {
-      navItems.push({
-        key: 'admin',
-        label: 'Admin Approvals',
-        iconName: 'shield',
-        href: 'approveeventadminpage.html',
-        badge: pendingCount > 0 ? pendingCount : null
-      });
-    }
-
-    const navHtml = navItems.filter(item => item.key !== 'admin').map(item => `
+    const navHtml = navItems.map((item) => `
       <a href="${item.href}" class="nav-link ${activeKey === item.key ? 'active' : ''}">
         <span class="icon">${icon(item.iconName)}</span>
         <span>${item.label}</span>
@@ -1859,12 +1916,12 @@ const Store = (function() {
 
   function renderTopBarNotificationWidget() {
     const unread = getUnreadNotificationCount();
-    const notifs = getNotifications().slice(0, 5);
+    const notifs = state.notifications.slice(0, 6);
 
     const itemsHtml = notifs.length === 0
       ? `<div style="padding: 20px; text-align: center; color: var(--text-muted); font-size: 0.85rem;">No notifications</div>`
-      : notifs.map(n => `
-          <a href="${n.link}" class="notif-item ${!n.read ? 'unread' : ''}" onclick="Store.markAllNotificationsRead()">
+      : notifs.map((n) => `
+          <a href="${escapeHtml(n.link)}" class="notif-item ${!n.read ? 'unread' : ''}" onclick="Store.markAllNotificationsRead()">
             <div style="font-weight: 600; font-size: 0.84rem; color: var(--text-main);">${escapeHtml(n.title)}</div>
             <div style="font-size: 0.77rem; color: var(--text-muted); margin: 2px 0;">${escapeHtml(n.message)}</div>
             <div style="font-size: 0.7rem; color: var(--text-light);">${escapeHtml(n.time)}</div>
@@ -1880,7 +1937,7 @@ const Store = (function() {
         <div class="notif-dropdown-menu" id="notifDropdownMenu">
           <div class="notif-dropdown-header">
             <span>Campus Alerts</span>
-            <button onclick="Store.markAllNotificationsRead(); Store.refreshNotificationWidget();" style="font-size: 0.75rem; color: var(--primary); font-weight: 600;">
+            <button onclick="Store.markAllNotificationsRead();" style="font-size: 0.75rem; color: var(--primary); font-weight: 600;">
               Mark all read
             </button>
           </div>
@@ -1894,16 +1951,21 @@ const Store = (function() {
 
   function toggleNotificationTray() {
     const menu = document.getElementById('notifDropdownMenu');
-    if (menu) {
-      menu.classList.toggle('active');
-    }
+    if (menu) menu.classList.toggle('active');
   }
 
   function refreshNotificationWidget() {
     const badge = document.getElementById('notifBadge');
     if (badge) badge.style.display = 'none';
-    const unreadItems = document.querySelectorAll('.notif-item.unread');
-    unreadItems.forEach(el => el.classList.remove('unread'));
+    document.querySelectorAll('.notif-item.unread').forEach((el) => el.classList.remove('unread'));
+  }
+
+  function refreshNotificationWidgetFull() {
+    if (typeof document === 'undefined') return;
+    const slot = document.getElementById('notifWidgetSlot');
+    if (slot) {
+      slot.innerHTML = renderTopBarNotificationWidget();
+    }
   }
 
   function showToast(message, type = 'info') {
@@ -1932,7 +1994,7 @@ const Store = (function() {
 
   // --- Interactive Click Ripple, 3D Card Tilt & Micro-Animations ---
   function bind3DTilt(selector = '.tilt-3d') {
-    document.querySelectorAll(selector).forEach(el => {
+    document.querySelectorAll(selector).forEach((el) => {
       if (el.dataset.tiltBound) return;
       el.dataset.tiltBound = '1';
       el.addEventListener('mousemove', (e) => {
@@ -1991,7 +2053,6 @@ const Store = (function() {
       setTimeout(() => ripple.remove(), 580);
     });
 
-    // Close notification tray and mobile sidebar drawer when clicking outside
     document.addEventListener('click', (e) => {
       const menu = document.getElementById('notifDropdownMenu');
       const wrap = document.querySelector('.notif-dropdown-wrapper');
@@ -2029,20 +2090,22 @@ const Store = (function() {
     icon,
     escapeHtml,
     isSafeHttpUrl,
-    getRejectedEvents,
+    syncFromDb,
+    ready,
+    isDbReady,
+    getDbError,
+    onChange,
     getCurrentUser,
     setCurrentUser,
     updateCurrentUserProfile,
     getUsers,
-    registerUser,
-    loginUser,
     logout,
     getCampusVenues,
     getVenueById,
     getApprovedEvents,
-    setApprovedEvents,
     getPendingEvents,
-    setPendingEvents,
+    getRejectedEvents,
+    getEventById,
     getLocalTodayStr,
     addDaysStr,
     isEventPast,
@@ -2060,6 +2123,13 @@ const Store = (function() {
     calculateSynergyScore,
     checkAcademicClashes,
     generateAIPitchIdea,
+    getEventSquads,
+    loadEventSquads,
+    createSquad,
+    joinSquad,
+    getSquadMessages,
+    loadSquadMessages,
+    postSquadMessage,
     getLiveQuestions,
     submitLiveQuestion,
     upvoteLiveQuestion,
@@ -2074,9 +2144,6 @@ const Store = (function() {
     getUnreadNotificationCount,
     getReviews,
     addReview,
-    getSquadChats,
-    getSquadMessages,
-    postSquadMessage,
     getCheckIns,
     checkInTicket,
     queryCampusBot,
@@ -2103,6 +2170,7 @@ const Store = (function() {
     shareEvent
   };
 })();
+
 if (typeof window !== 'undefined') {
   window.Store = Store;
 }

@@ -268,9 +268,9 @@
     <div id="campusBotSlot"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="js/supabase-config.js?v=20261221b"></script>
-    <script src="js/store.js?v=20261221b"></script>
-    <script src="js/auth.js?v=20261221b"></script>
+    <script src="js/supabase-config.js?v=20261228-db"></script>
+    <script src="js/store.js?v=20261228-db"></script>
+    <script src="js/auth.js?v=20261228-db"></script>
     <script>
         document.getElementById('sidebarElement').innerHTML = Store.renderSidebar('admin');
         document.getElementById('notifWidgetSlot').innerHTML = Store.renderTopBarNotificationWidget();
@@ -440,18 +440,26 @@
             document.getElementById('modalPitchContact').textContent = `${evt.contact} | ${evt.phone}`;
             document.getElementById('rejectReason').value = '';
 
-            document.getElementById('btnApprovePitch').onclick = (e) => {
+            document.getElementById('btnApprovePitch').onclick = async (e) => {
                 const rect = e.target.getBoundingClientRect();
+                const res = await Store.approveEvent(evt.id);
+                if (!res.success) {
+                    Store.showToast(res.message || 'Could not approve pitch.', 'error');
+                    return;
+                }
                 Store.burstParticles(rect.left + rect.width / 2, rect.top);
-                Store.approveEvent(activePitchIndex);
                 closeReviewModal();
                 Store.showToast(`"${evt.title}" approved and published.`, 'success');
                 refreshAdminDashboard();
             };
 
-            document.getElementById('btnRejectPitch').onclick = () => {
+            document.getElementById('btnRejectPitch').onclick = async () => {
                 const reason = document.getElementById('rejectReason').value.trim() || 'Not approved by events committee.';
-                Store.rejectEvent(activePitchIndex, reason);
+                const res = await Store.rejectEvent(evt.id, reason);
+                if (!res.success) {
+                    Store.showToast(res.message || 'Could not reject pitch.', 'error');
+                    return;
+                }
                 closeReviewModal();
                 Store.showToast('Pitch rejected with feedback.', 'info');
                 refreshAdminDashboard();
@@ -551,19 +559,27 @@
             Store.showToast(`Exported ${activeRosterBookings.length} attendee(s) to CSV.`, 'success');
         }
 
-        function handleDeleteApproved(idx) {
+        async function handleDeleteApproved(idx) {
             const evt = approvedEvents[idx];
             if (!evt) return;
             if (confirm(`Unpublish "${evt.title}"? This removes it from the public catalog.`)) {
-                Store.deleteApprovedEvent(idx);
+                const res = await Store.deleteApprovedEvent(evt.id);
+                if (!res.success) {
+                    Store.showToast(res.message || 'Could not remove event.', 'error');
+                    return;
+                }
                 Store.showToast(`Event "${evt.title}" removed.`, 'info');
                 refreshAdminDashboard();
             }
         }
 
-        function resetDataWithConfirm() {
-            if (confirm('Reset all events, reviews, and accounts back to the default sample dataset?')) {
-                Store.resetAllData();
+        async function resetDataWithConfirm() {
+            if (confirm('Restore default sample campus events into the database? Existing user accounts and bookings will be kept safe.')) {
+                const res = await Store.resetAllData();
+                if (!res.success) {
+                    Store.showToast(res.message || 'Could not restore sample data.', 'error');
+                    return;
+                }
                 Store.showToast('Sample data restored.', 'success');
                 refreshAdminDashboard();
             }
@@ -576,6 +592,7 @@
                     currentUser = guard.user;
                     isAdminUser = false;
                     document.getElementById('sidebarElement').innerHTML = Store.renderSidebar('admin');
+                    document.getElementById('notifWidgetSlot').innerHTML = Store.renderTopBarNotificationWidget();
                     document.getElementById('campusBotSlot').innerHTML = Store.renderCampusBotFloating();
                     document.getElementById('adminAccessGuard').style.display = 'block';
                     document.getElementById('adminDashboardContent').style.display = 'none';
@@ -586,6 +603,7 @@
             isAdminUser = true;
             document.getElementById('adminAccessGuard').style.display = 'none';
             document.getElementById('adminDashboardContent').style.display = 'block';
+            document.getElementById('notifWidgetSlot').innerHTML = Store.renderTopBarNotificationWidget();
             refreshAdminDashboard();
             const totalUsers = await Auth.getRegisteredUsersCount();
             document.getElementById('statStudents').textContent = totalUsers;

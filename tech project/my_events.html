@@ -117,9 +117,9 @@
     <div id="campusBotSlot"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="js/supabase-config.js?v=20261221b"></script>
-    <script src="js/store.js?v=20261221b"></script>
-    <script src="js/auth.js?v=20261221b"></script>
+    <script src="js/supabase-config.js?v=20261228-db"></script>
+    <script src="js/store.js?v=20261228-db"></script>
+    <script src="js/auth.js?v=20261228-db"></script>
     <script>
         document.getElementById('sidebarElement').innerHTML = Store.renderSidebar('my-events');
         document.getElementById('notifWidgetSlot').innerHTML = Store.renderTopBarNotificationWidget();
@@ -288,11 +288,11 @@
             `).join('');
         }
 
-        function handleCancelBooking(ticketId) {
+        async function handleCancelBooking(ticketId) {
             const booking = Store.getBookings().find(b => b.id === ticketId);
             const title = booking ? booking.eventTitle : ticketId;
             if (confirm(`Cancel your pass for "${title}"? Your spot will be returned to the public quota.`)) {
-                const res = Store.cancelBooking(ticketId);
+                const res = await Store.cancelBooking(ticketId);
                 if (res.success) {
                     Store.showToast('Pass canceled and spot released.', 'success');
                     renderBookings();
@@ -437,8 +437,12 @@
             Store.bind3DTilt('.tilt-3d');
         }
 
-        function removeSavedEvent(eventId) {
-            Store.toggleSavedEvent(eventId);
+        async function removeSavedEvent(eventId) {
+            const res = await Store.toggleSavedEvent(eventId);
+            if (res && res.error) {
+                Store.showToast(res.error, 'error');
+                return;
+            }
             Store.showToast('Removed from Saved Events.', 'info');
             renderSavedEvents();
         }
@@ -448,6 +452,7 @@
             if (!guard.allowed) return;
             currentUser = guard.user;
             document.getElementById('sidebarElement').innerHTML = Store.renderSidebar('my-events');
+            document.getElementById('notifWidgetSlot').innerHTML = Store.renderTopBarNotificationWidget();
             document.getElementById('campusBotSlot').innerHTML = Store.renderCampusBotFloating();
             renderBookings();
             renderPitches();

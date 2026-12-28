@@ -226,9 +226,9 @@
     <div id="campusBotSlot"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="js/supabase-config.js"></script>
-    <script src="js/store.js"></script>
-    <script src="js/auth.js"></script>
+    <script src="js/supabase-config.js?v=20261228-db"></script>
+    <script src="js/store.js?v=20261228-db"></script>
+    <script src="js/auth.js?v=20261228-db"></script>
     <script>
         document.getElementById('sidebarElement').innerHTML = Store.renderSidebar('group');
         document.getElementById('notifWidgetSlot').innerHTML = Store.renderTopBarNotificationWidget();
@@ -243,73 +243,13 @@
 
         let currentUser = Store.getCurrentUser();
         let selectedEventIndex = null;
-        let selectedGroupIndex = null;
+        let selectedSquadId = null;
         let activeSkillFilter = 'all';
         let activeChatSquadName = null;
+        let activeChatSquadId = null;
 
-        function getGroupStorageKey(eventTitle) {
-            return 'cc_teams_' + encodeURIComponent(eventTitle.trim());
-        }
-
-        function getEventTeams(eventTitle) {
-            const key = getGroupStorageKey(eventTitle);
-            const saved = localStorage.getItem(key);
-            if (saved) {
-                try {
-                    const parsed = JSON.parse(saved);
-                    if (Array.isArray(parsed)) return parsed;
-                } catch (e) {}
-            }
-
-            if (eventTitle.includes('HackCampus')) {
-                const seedTeams = [
-                    {
-                        name: 'Neural Ninjas',
-                        leader: 'Alex Rivera',
-                        leaderRole: 'Full Stack & AI/ML Lead',
-                        lookingFor: 'Seeking 1 UI/UX Figma designer and 1 Python backend engineer.',
-                        contact: 'alex.rivera@campus.edu',
-                        members: [
-                            { name: 'Alex Rivera', role: 'Full Stack' },
-                            { name: 'Priya Sharma', role: 'Data Engineer' }
-                        ]
-                    },
-                    {
-                        name: 'CloudCrafters',
-                        leader: 'Marcus Vance',
-                        leaderRole: 'Cloud DevOps',
-                        lookingFor: 'Need 1 React frontend developer and 1 AI/ML prompt engineer.',
-                        contact: 'marcus@campus.edu',
-                        members: [
-                            { name: 'Marcus Vance', role: 'Cloud DevOps' }
-                        ]
-                    }
-                ];
-                localStorage.setItem(key, JSON.stringify(seedTeams));
-                return seedTeams;
-            }
-            if (eventTitle.includes('Valorant')) {
-                const seedTeams = [
-                    {
-                        name: 'Campus Phantoms',
-                        leader: 'Devon Lee',
-                        leaderRole: 'Controller / IGL',
-                        lookingFor: 'Looking for 1 Sentinel and 1 Duelist (Ascendant+ preferred).',
-                        contact: 'devon@campus.edu',
-                        members: [
-                            { name: 'Devon Lee', role: 'Controller' },
-                            { name: 'Rohan Mehta', role: 'Initiator' }
-                        ]
-                    }
-                ];
-                localStorage.setItem(key, JSON.stringify(seedTeams));
-                return seedTeams;
-            }
-            return [];
-        }
-
-        function saveEventTeams(eventTitle, teams) {
-            localStorage.setItem(getGroupStorageKey(eventTitle), JSON.stringify(teams));
+        function getEventTeams(eventId) {
+            return Store.getEventSquads(eventId);
         }
 
         function populateEventSelect() {
@@ -396,9 +336,9 @@
             const events = Store.getApprovedEvents();
             const evt = events[selectedEventIndex];
             const maxMembers = evt.maxGroupSize || 5;
-            const allTeams = getEventTeams(evt.title);
+            const allTeams = getEventTeams(evt.id);
 
-            const filteredTeams = allTeams.map((t, originalIndex) => ({ team: t, originalIndex })).filter(({ team }) => {
+            const filteredTeams = allTeams.filter((team) => {
                 if (activeSkillFilter === 'all') return true;
                 const q = activeSkillFilter.toLowerCase();
                 const haystack = `${team.lookingFor} ${team.leaderRole}`.toLowerCase();
@@ -423,9 +363,9 @@
                 ? currentUser.skills
                 : ['React', 'Python', 'UI/UX Design'];
 
-            filteredTeams.forEach(({ team, originalIndex }, cardIdx) => {
+            filteredTeams.forEach((team, cardIdx) => {
                 const isFull = team.members.length >= maxMembers;
-                const isUserInTeam = currentUser && team.members.some(m => m.name === currentUser.name);
+                const isUserInTeam = currentUser && team.members.some(m => (m.userId && m.userId === currentUser.id) || m.name === currentUser.name);
 
                 const synergy = Store.calculateSynergyScore(
                     mySkills,
@@ -501,7 +441,7 @@
 
                     <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; color: var(--text-muted);">
                         <span>${Store.escapeHtml(team.contact)}</span>
-                        <button onclick="openSquadChat('${Store.escapeHtml(team.name)}')" class="btn btn-secondary btn-sm">
+                        <button onclick="openSquadChat('${Store.escapeHtml(team.name).replace(/'/g, "\\'")}', '${Store.escapeHtml(team.id)}')" class="btn btn-secondary btn-sm">
                             ${Store.icon('message', 'cc-icon-sm')} Squad Chat
                         </button>
                     </div>
@@ -510,7 +450,7 @@
                         ${isUserInTeam
                             ? `<button disabled class="btn btn-secondary btn-sm btn-block" style="opacity: 0.75;">Joined</button>`
                             : !isFull
-                                ? `<button onclick="openJoinModal(${originalIndex})" class="btn btn-primary btn-sm btn-block">Request to Join</button>`
+                                ? `<button onclick="openJoinModal('${Store.escapeHtml(team.id)}')" class="btn btn-primary btn-sm btn-block">Request to Join</button>`
                                 : `<button disabled class="btn btn-secondary btn-sm btn-block" style="opacity: 0.55;">Squad Full</button>`
                         }
                     </div>
@@ -521,11 +461,14 @@
             Store.bind3DTilt('.tilt-3d');
         }
 
-        function openSquadChat(squadName) {
+        async function openSquadChat(squadName, squadId) {
             activeChatSquadName = squadName;
+            activeChatSquadId = squadId || null;
             document.getElementById('chatSquadTitle').textContent = `Chat: ${squadName}`;
-            renderChatMessages();
+            document.getElementById('chatMessagesList').innerHTML = `<div style="text-align: center; color: var(--text-muted); margin: auto; font-size: 0.86rem;">Loading messages...</div>`;
             document.getElementById('squadChatModal').classList.add('active');
+            await Store.loadSquadMessages(squadName);
+            renderChatMessages();
         }
 
         function closeChatModal() {
@@ -552,7 +495,7 @@
             list.scrollTop = list.scrollHeight;
         }
 
-        function handleSendChatMessage(e) {
+        async function handleSendChatMessage(e) {
             e.preventDefault();
             const input = document.getElementById('chatInputMessage');
             const msg = input.value.trim();
@@ -561,7 +504,11 @@
             const sender = currentUser ? currentUser.name : 'Student';
             const role = currentUser ? currentUser.branch : 'Member';
 
-            Store.postSquadMessage(activeChatSquadName, sender, role, msg);
+            const res = await Store.postSquadMessage(activeChatSquadName, sender, role, msg, activeChatSquadId);
+            if (!res.success) {
+                Store.showToast(res.message || 'Could not send message.', 'error');
+                return;
+            }
             input.value = '';
             renderChatMessages();
         }
@@ -580,44 +527,40 @@
             document.getElementById('createSquadModal').classList.remove('active');
         }
 
-        function handleCreateSquad(e) {
+        async function handleCreateSquad(e) {
             e.preventDefault();
-            const targetIndex = parseInt(document.getElementById('modalEventSelect').value);
+            const targetIndex = parseInt(document.getElementById('modalEventSelect').value, 10);
             const events = Store.getApprovedEvents();
             const evt = events[targetIndex];
             if (!evt) return;
 
-            const newTeam = {
+            const squadData = {
                 name: document.getElementById('squadName').value.trim(),
-                leader: currentUser ? currentUser.name : 'Student Lead',
                 leaderRole: document.getElementById('squadLeaderRole').value.trim(),
                 lookingFor: document.getElementById('squadLookingFor').value.trim(),
-                contact: document.getElementById('squadContact').value.trim(),
-                members: [
-                    {
-                        name: currentUser ? currentUser.name : 'Student Lead',
-                        role: document.getElementById('squadLeaderRole').value.trim()
-                    }
-                ]
+                contact: document.getElementById('squadContact').value.trim()
             };
 
-            const teams = getEventTeams(evt.title);
-            teams.push(newTeam);
-            saveEventTeams(evt.title, teams);
+            const res = await Store.createSquad(evt.id, squadData);
+            if (!res.success) {
+                Store.showToast(res.message || 'Could not create squad.', 'error');
+                return;
+            }
 
             closeCreateModal();
-            Store.showToast(`Squad "${newTeam.name}" created.`, 'success');
+            Store.showToast(`Squad "${res.squad.name}" created.`, 'success');
 
             document.getElementById('eventSelect').value = targetIndex;
             handleEventSelection();
         }
 
-        function openJoinModal(teamIdx) {
-            selectedGroupIndex = teamIdx;
+        function openJoinModal(squadId) {
+            selectedSquadId = squadId;
             const events = Store.getApprovedEvents();
             const evt = events[selectedEventIndex];
-            const teams = getEventTeams(evt.title);
-            const team = teams[teamIdx];
+            const teams = getEventTeams(evt.id);
+            const team = teams.find(t => t.id === squadId);
+            if (!team) return;
 
             document.getElementById('joinSquadTargetName').textContent = team.name;
 
@@ -633,28 +576,29 @@
             document.getElementById('joinSquadModal').classList.remove('active');
         }
 
-        function confirmJoinSquad(e) {
+        async function confirmJoinSquad(e) {
             e.preventDefault();
             const events = Store.getApprovedEvents();
             const evt = events[selectedEventIndex];
-            const teams = getEventTeams(evt.title);
-            const team = teams[selectedGroupIndex];
+            if (!evt || !selectedSquadId) return;
 
             const memberName = document.getElementById('joinMemberName').value.trim();
             const memberRole = document.getElementById('joinMemberRole').value.trim();
             const memberContact = document.getElementById('joinMemberContact').value.trim();
 
-            team.members.push({ name: memberName, role: memberRole });
-            saveEventTeams(evt.title, teams);
+            const res = await Store.joinSquad(selectedSquadId, memberName, memberRole);
+            if (!res.success) {
+                Store.showToast(res.message || 'Could not join squad.', 'error');
+                return;
+            }
+
+            const team = res.squad;
             closeJoinModal();
             Store.showToast(`Joined squad "${team.name}".`, 'success');
 
-            const maxMembers = evt.maxGroupSize || 5;
-            if (team.members.length >= maxMembers && !team.autoBooked) {
-                team.autoBooked = true;
-                saveEventTeams(evt.title, teams);
-                Store.showToast(`Squad reached ${maxMembers} members. Group pass reserved.`, 'info');
-                Store.bookEvent(selectedEventIndex, {
+            if (res.shouldAutoBook) {
+                const maxMembers = evt.maxGroupSize || 5;
+                const bookRes = await Store.bookEvent(evt.id, {
                     name: team.leader,
                     email: currentUser ? currentUser.email : memberContact,
                     phone: currentUser ? currentUser.phone : '9876543210',
@@ -665,6 +609,9 @@
                     bookingType: 'Group',
                     groupSize: team.members.length
                 });
+                if (bookRes.success) {
+                    Store.showToast(`Squad reached ${maxMembers} members. Group pass reserved.`, 'info');
+                }
             }
 
             renderGroups();
@@ -675,6 +622,7 @@
             if (!guard.allowed) return;
             currentUser = guard.user;
             document.getElementById('sidebarElement').innerHTML = Store.renderSidebar('group');
+            document.getElementById('notifWidgetSlot').innerHTML = Store.renderTopBarNotificationWidget();
             document.getElementById('campusBotSlot').innerHTML = Store.renderCampusBotFloating();
             populateEventSelect();
         })();

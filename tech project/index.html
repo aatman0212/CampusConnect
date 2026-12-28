@@ -93,9 +93,9 @@
     <div id="campusBotSlot"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="js/supabase-config.js?v=20261221b"></script>
-    <script src="js/store.js?v=20261221b"></script>
-    <script src="js/auth.js?v=20261221b"></script>
+    <script src="js/supabase-config.js?v=20261228-db"></script>
+    <script src="js/store.js?v=20261228-db"></script>
+    <script src="js/auth.js?v=20261228-db"></script>
     <script>
         document.getElementById('sidebarElement').innerHTML = Store.renderSidebar('home');
         document.getElementById('notifWidgetSlot').innerHTML = Store.renderTopBarNotificationWidget();
@@ -125,6 +125,7 @@
         let searchQuery = '';
         let activeType = 'all';
         let savedOnly = false;
+        let isLoadingDb = true;
 
         function updateSavedPill() {
             const btn = document.getElementById('savedOnlyBtn');
@@ -141,11 +142,20 @@
             renderEvents();
         }
 
-        function toggleBookmarkByIndex(realIdx) {
+        async function toggleBookmarkByIndex(realIdx) {
             const events = Store.getApprovedEvents();
             const evt = events[realIdx];
             if (!evt) return;
-            const res = Store.toggleSavedEvent(evt.id);
+            const res = await Store.toggleSavedEvent(evt.id);
+            if (res.requiresAuth) {
+                Store.showToast(res.message || 'Please sign in to save events.', 'info');
+                window.location.href = 'login.html?redirect=index.html&reason=auth_required';
+                return;
+            }
+            if (res.error) {
+                Store.showToast(res.error, 'error');
+                return;
+            }
             Store.showToast(res.saved ? `Saved "${evt.title}".` : `Removed "${evt.title}" from saved.`, 'info');
             updateSavedPill();
             renderEvents();
@@ -162,6 +172,12 @@
             const grid = document.getElementById('eventsGrid');
             const noMsg = document.getElementById('noEventsMessage');
             updateSavedPill();
+
+            if (isLoadingDb && events.length === 0) {
+                noMsg.style.display = 'none';
+                grid.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; padding: 48px 20px; color: var(--text-muted); font-size: 0.92rem;">Loading campus events from database...</div>`;
+                return;
+            }
 
             const filtered = events.filter(evt => {
                 if (Store.isEventPast(evt)) return false;
@@ -210,7 +226,7 @@
                         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; gap: 8px;">
                             <h3 class="card-title" style="margin-bottom: 0;">${Store.escapeHtml(event.title)}</h3>
                             <a href="reviews.html" title="View Reviews" style="display: inline-flex; align-items: center; gap: 3px; font-size: 0.78rem; font-weight: 700; color: #b45309; background: #fffbeb; padding: 2px 7px; border-radius: 99px; white-space: nowrap;">
-                                ${Store.icon('star', 'cc-icon-sm')} ${event.rating || '4.9'}
+                                ${Store.icon('star', 'cc-icon-sm')} ${event.rating || '5.0'}
                             </a>
                         </div>
                         <p class="card-desc">${Store.escapeHtml(event.description)}</p>
@@ -316,14 +332,18 @@
 
         (async function syncAuthUi() {
             await Auth.init();
+            isLoadingDb = false;
             document.getElementById('sidebarElement').innerHTML = Store.renderSidebar('home');
+            document.getElementById('notifWidgetSlot').innerHTML = Store.renderTopBarNotificationWidget();
             document.getElementById('campusBotSlot').innerHTML = Store.renderCampusBotFloating();
             renderEvents();
         })();
 
         Auth.onAuthChange(() => {
             document.getElementById('sidebarElement').innerHTML = Store.renderSidebar('home');
+            document.getElementById('notifWidgetSlot').innerHTML = Store.renderTopBarNotificationWidget();
             document.getElementById('campusBotSlot').innerHTML = Store.renderCampusBotFloating();
+            renderEvents();
         });
     </script>
 </body>

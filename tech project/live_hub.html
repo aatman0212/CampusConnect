@@ -157,9 +157,9 @@
     <div id="campusBotSlot"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="js/supabase-config.js"></script>
-    <script src="js/store.js"></script>
-    <script src="js/auth.js"></script>
+    <script src="js/supabase-config.js?v=20261228-db"></script>
+    <script src="js/store.js?v=20261228-db"></script>
+    <script src="js/auth.js?v=20261228-db"></script>
     <script>
         document.addEventListener('DOMContentLoaded', async () => {
             const guard = await Auth.guardPage({ requiresAuth: true });
@@ -234,7 +234,7 @@
             `).join('');
         }
 
-        function handleAskQuestion(e) {
+        async function handleAskQuestion(e) {
             e.preventDefault();
             const input = document.getElementById('liveQInput');
             const text = input.value.trim();
@@ -242,15 +242,15 @@
 
             const currentUser = Store.getCurrentUser();
             const author = currentUser ? currentUser.name : 'Attendee';
-            Store.submitLiveQuestion(author, text);
+            await Store.submitLiveQuestion(author, text);
             input.value = '';
             renderQuestions();
             Store.showToast('Question posted to live Q&A.', 'success');
         }
 
-        function handleUpvote(id, btnEl) {
+        async function handleUpvote(id, btnEl) {
             Store.floatPlusOne(btnEl, '+1');
-            Store.upvoteLiveQuestion(id);
+            await Store.upvoteLiveQuestion(id);
             renderQuestions();
         }
 
@@ -293,11 +293,11 @@
             Store.bind3DTilt('.tilt-3d');
         }
 
-        function handleVoteProject(id, btnEl) {
+        async function handleVoteProject(id, btnEl) {
             Store.floatPlusOne(btnEl, '+1 Vote');
             const rect = btnEl.getBoundingClientRect();
             Store.burstParticles(rect.left + rect.width / 2, rect.top + rect.height / 2);
-            Store.voteProject(id);
+            await Store.voteProject(id);
             renderProjects();
             Store.showToast('Vote recorded.', 'success');
         }
@@ -310,7 +310,7 @@
             document.getElementById('submitProjectModal').classList.remove('active');
         }
 
-        function handleSubmitProject(e) {
+        async function handleSubmitProject(e) {
             e.preventDefault();
             const squad = document.getElementById('projSquad').value.trim();
             const title = document.getElementById('projTitle').value.trim();
@@ -318,19 +318,19 @@
             const rawTags = document.getElementById('projTags').value.trim();
             const tags = rawTags ? rawTags.split(',').map(t => t.trim()).filter(Boolean) : ['Web', 'AI'];
 
-            Store.submitProject({ squadName: squad, title, repo, tags });
+            await Store.submitProject({ squadName: squad, title, repo, tags });
             closeSubmitProjectModal();
             renderProjects();
             Store.showToast('Project added to showcase.', 'success');
         }
 
-        function handleClaimCode(e) {
+        async function handleClaimCode(e) {
             e.preventDefault();
             const input = document.getElementById('secretCodeInput');
             const code = input.value.trim();
             if (!code) return;
 
-            const res = Store.claimSecretDrop(code);
+            const res = await Store.claimSecretDrop(code);
             if (res.success) {
                 const rect = input.getBoundingClientRect();
                 Store.burstParticles(rect.left + rect.width / 2, rect.top);

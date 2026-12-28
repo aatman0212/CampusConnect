@@ -123,9 +123,9 @@
     <div id="campusBotSlot"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="js/supabase-config.js"></script>
-    <script src="js/store.js"></script>
-    <script src="js/auth.js"></script>
+    <script src="js/supabase-config.js?v=20261228-db"></script>
+    <script src="js/store.js?v=20261228-db"></script>
+    <script src="js/auth.js?v=20261228-db"></script>
     <script>
         document.getElementById('sidebarElement').innerHTML = Store.renderSidebar('reviews');
         document.getElementById('notifWidgetSlot').innerHTML = Store.renderTopBarNotificationWidget();
@@ -243,7 +243,7 @@
             document.getElementById('writeReviewModal').classList.remove('active');
         }
 
-        function handleReviewSubmit(e) {
+        async function handleReviewSubmit(e) {
             e.preventDefault();
             const comment = document.getElementById('reviewComment').value.trim();
             const photoUrl = document.getElementById('reviewPhotoUrl').value.trim();
@@ -255,14 +255,19 @@
                 Store.showToast('Photo URL must start with http:// or https://.', 'error');
                 return;
             }
-            Store.addReview({
-                eventTitle: document.getElementById('reviewEventSelect').value,
-                rating: selectedStars,
-                comment,
-                reviewerName: currentUser ? currentUser.name : 'Student Attendee',
-                reviewerBranch: currentUser ? currentUser.branch : 'General',
-                photoUrl
-            });
+            try {
+                await Store.addReview({
+                    eventTitle: document.getElementById('reviewEventSelect').value,
+                    rating: selectedStars,
+                    comment,
+                    reviewerName: currentUser ? currentUser.name : 'Student Attendee',
+                    reviewerBranch: currentUser ? currentUser.branch : 'General',
+                    photoUrl
+                });
+            } catch (err) {
+                Store.showToast(err.message || 'Could not post review.', 'error');
+                return;
+            }
 
             closeReviewModal();
             Store.showToast('Review published.', 'success');
@@ -277,13 +282,19 @@
         (async function syncAuthUi() {
             currentUser = await Auth.init();
             document.getElementById('sidebarElement').innerHTML = Store.renderSidebar('reviews');
+            document.getElementById('notifWidgetSlot').innerHTML = Store.renderTopBarNotificationWidget();
             document.getElementById('campusBotSlot').innerHTML = Store.renderCampusBotFloating();
+            populateEventDropdowns();
+            renderReviews();
         })();
 
         Auth.onAuthChange((_event, user) => {
             currentUser = user;
             document.getElementById('sidebarElement').innerHTML = Store.renderSidebar('reviews');
+            document.getElementById('notifWidgetSlot').innerHTML = Store.renderTopBarNotificationWidget();
             document.getElementById('campusBotSlot').innerHTML = Store.renderCampusBotFloating();
+            populateEventDropdowns();
+            renderReviews();
         });
     </script>
 </body>

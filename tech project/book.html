@@ -176,9 +176,9 @@
     <div id="campusBotSlot"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="js/supabase-config.js"></script>
-    <script src="js/store.js"></script>
-    <script src="js/auth.js"></script>
+    <script src="js/supabase-config.js?v=20261228-db"></script>
+    <script src="js/store.js?v=20261228-db"></script>
+    <script src="js/auth.js?v=20261228-db"></script>
     <script>
         document.getElementById('sidebarElement').innerHTML = Store.renderSidebar('home');
         document.getElementById('notifWidgetSlot').innerHTML = Store.renderTopBarNotificationWidget();
@@ -193,34 +193,10 @@
 
         const urlParams = new URLSearchParams(window.location.search);
         const eventIndex = parseInt(urlParams.get('event'));
-        const events = Store.getApprovedEvents();
-
-        if (isNaN(eventIndex) || !events[eventIndex]) {
-            window.location.href = 'index.html';
-        }
-
-        const eventData = events[eventIndex];
-        const isExpiredEvent = Store.isEventPast(eventData);
-        if (isExpiredEvent) {
-            const sb = document.getElementById('submitBtn');
-            if (sb) {
-                sb.disabled = true;
-                sb.textContent = 'Event Ended — Registration Closed';
-                sb.style.opacity = '0.6';
-                sb.style.cursor = 'not-allowed';
-            }
-            Store.showToast('This event has already ended.', 'error');
-        }
-        const minG = eventData.minGroupSize || 2;
-        const maxG = eventData.maxGroupSize || 5;
-
-        document.getElementById('eventTitle').textContent = eventData.title;
-        document.getElementById('eventDesc').textContent = eventData.description;
-        document.getElementById('eventSpots').textContent = eventData.spots;
-        document.getElementById('eventDate').textContent = `${eventData.startDate}${eventData.endDate && eventData.endDate !== eventData.startDate ? ' to ' + eventData.endDate : ''}`;
-        document.getElementById('eventTime').textContent = eventData.time || 'TBD';
-        document.getElementById('eventVenue').textContent = eventData.venue || 'Campus Auditorium';
-        document.getElementById('eventOrganizer').textContent = eventData.organizer || 'Campus Society';
+        let eventData = null;
+        let minG = 2;
+        let maxG = 5;
+        let currentUser = null;
 
         const badgeFormat = document.getElementById('badgeFormat');
         const bookingTypeSelect = document.getElementById('bookingType');
@@ -228,23 +204,53 @@
         const groupSizeInput = document.getElementById('groupSize');
         const groupRangeHint = document.getElementById('groupRangeHint');
 
-        if (eventData.eventType === 'Group') {
-            badgeFormat.textContent = `Group Event (${minG}-${maxG} members)`;
-            bookingTypeSelect.value = 'Group';
-            bookingTypeSelect.disabled = true;
-            groupSizeContainer.style.display = 'block';
-            groupSizeInput.min = minG;
-            groupSizeInput.max = maxG;
-            groupSizeInput.value = minG;
-            groupRangeHint.textContent = `(Min: ${minG}, Max: ${maxG})`;
-        } else {
-            badgeFormat.textContent = 'Solo Event';
-            bookingTypeSelect.value = 'Solo';
-            bookingTypeSelect.disabled = true;
-            groupSizeContainer.style.display = 'none';
+        function renderEventDetails() {
+            const events = Store.getApprovedEvents();
+            if (isNaN(eventIndex) || !events[eventIndex]) {
+                window.location.href = 'index.html';
+                return false;
+            }
+            eventData = events[eventIndex];
+            const isExpiredEvent = Store.isEventPast(eventData);
+            if (isExpiredEvent) {
+                const sb = document.getElementById('submitBtn');
+                if (sb) {
+                    sb.disabled = true;
+                    sb.textContent = 'Event Ended — Registration Closed';
+                    sb.style.opacity = '0.6';
+                    sb.style.cursor = 'not-allowed';
+                }
+                Store.showToast('This event has already ended.', 'error');
+            }
+            minG = eventData.minGroupSize || 2;
+            maxG = eventData.maxGroupSize || 5;
+
+            document.getElementById('eventTitle').textContent = eventData.title;
+            document.getElementById('eventDesc').textContent = eventData.description;
+            document.getElementById('eventSpots').textContent = eventData.spots;
+            document.getElementById('eventDate').textContent = `${eventData.startDate}${eventData.endDate && eventData.endDate !== eventData.startDate ? ' to ' + eventData.endDate : ''}`;
+            document.getElementById('eventTime').textContent = eventData.time || 'TBD';
+            document.getElementById('eventVenue').textContent = eventData.venue || 'Campus Auditorium';
+            document.getElementById('eventOrganizer').textContent = eventData.organizer || 'Campus Society';
+
+            if (eventData.eventType === 'Group') {
+                badgeFormat.textContent = `Group Event (${minG}-${maxG} members)`;
+                bookingTypeSelect.value = 'Group';
+                bookingTypeSelect.disabled = true;
+                groupSizeContainer.style.display = 'block';
+                groupSizeInput.min = minG;
+                groupSizeInput.max = maxG;
+                groupSizeInput.value = minG;
+                groupRangeHint.textContent = `(Min: ${minG}, Max: ${maxG})`;
+            } else {
+                badgeFormat.textContent = 'Solo Event';
+                bookingTypeSelect.value = 'Solo';
+                bookingTypeSelect.disabled = true;
+                groupSizeContainer.style.display = 'none';
+            }
+            return true;
         }
 
-        let currentUser = Store.getCurrentUser();
         function fillBookingUser(user) {
             if (!user) return;
             document.getElementById('attendeeName').value = user.name || '';
@@ -255,14 +261,15 @@
             document.getElementById('attendeeCourse').value = user.course || '';
             document.getElementById('collegeDetails').value = user.college || 'Campus University';
         }
-        fillBookingUser(currentUser);
 
         (async function protectBookingRoute() {
             const guard = await Auth.guardPage({ requiresAuth: true });
             if (!guard.allowed) return;
             currentUser = guard.user;
             document.getElementById('sidebarElement').innerHTML = Store.renderSidebar('home');
+            document.getElementById('notifWidgetSlot').innerHTML = Store.renderTopBarNotificationWidget();
             document.getElementById('campusBotSlot').innerHTML = Store.renderCampusBotFloating();
+            if (!renderEventDetails()) return;
             fillBookingUser(currentUser);
         })();
 
@@ -274,8 +281,9 @@
             groupSizeContainer.style.display = bookingTypeSelect.value === 'Group' ? 'block' : 'none';
         }
 
-        function submitBooking(e) {
+        async function submitBooking(e) {
             e.preventDefault();
+            if (!eventData) return;
 
             if (Store.isEventPast(eventData)) {
                 Store.showToast('Cannot register for an event that has already ended.', 'error');
@@ -284,7 +292,7 @@
 
             let groupCount = 1;
             if (eventData.eventType === 'Group' || bookingTypeSelect.value === 'Group') {
-                groupCount = parseInt(groupSizeInput.value);
+                groupCount = parseInt(groupSizeInput.value, 10);
                 if (groupCount < minG || groupCount > maxG) {
                     Store.showToast(`Group size must be between ${minG} and ${maxG} members.`, 'error');
                     return;
@@ -308,13 +316,22 @@
                 groupSize: groupCount
             };
 
-            const result = Store.bookEvent(eventIndex, formData);
+            const btn = document.getElementById('submitBtn');
+            btn.disabled = true;
+            btn.textContent = 'Reserving pass...';
+
+            const result = await Store.bookEvent(eventData.id, formData);
+
+            btn.disabled = false;
+            btn.textContent = 'Confirm & Generate Pass';
+
             if (!result.success) {
                 Store.showToast(result.message, 'error');
                 return;
             }
 
-            const btnRect = document.getElementById('submitBtn').getBoundingClientRect();
+            document.getElementById('eventSpots').textContent = eventData.spots;
+            const btnRect = btn.getBoundingClientRect();
             Store.burstParticles(btnRect.left + btnRect.width / 2, btnRect.top);
 
             document.getElementById('modalEventTitle').textContent = eventData.title;

@@ -112,7 +112,9 @@
     const client = getClient();
     const store = getStore();
     if (!client) {
-      if (store) store.setCurrentUser(null);
+      if (store) {
+        store.setCurrentUser(null);
+      }
       return null;
     }
 
@@ -120,13 +122,23 @@
       // getUser() validates the session directly with Supabase Auth server
       const { data, error } = await client.auth.getUser();
       if (error || !data || !data.user) {
-        if (store) store.setCurrentUser(null);
+        if (store) {
+          store.setCurrentUser(null);
+          if (typeof store.syncFromDb === 'function') {
+            await store.syncFromDb(null);
+          }
+        }
         return null;
       }
 
       const profileRow = await fetchProfileRow(client, data.user.id);
       const mapped = mapToStoreUser(data.user, profileRow);
-      if (store) store.setCurrentUser(mapped);
+      if (store) {
+        store.setCurrentUser(mapped);
+        if (typeof store.syncFromDb === 'function') {
+          await store.syncFromDb(mapped);
+        }
+      }
       return mapped;
     } catch (e) {
       if (store) store.setCurrentUser(null);
@@ -149,7 +161,12 @@
 
       const store = getStore();
       if (event === 'SIGNED_OUT' || !session || !session.user) {
-        if (store) store.setCurrentUser(null);
+        if (store) {
+          store.setCurrentUser(null);
+          if (typeof store.syncFromDb === 'function') {
+            await store.syncFromDb(null);
+          }
+        }
         notifyListeners(event, null);
         return;
       }
@@ -270,39 +287,18 @@
 
   /**
    * Protect routes before rendering sensitive UI.
-   * Uses instant local session check when already signed in to avoid page-switch flicker,
-   * while verifying the session against Supabase Auth server (getUser) in the background.
+   * Verifies the session against Supabase Auth server (getUser) and hydrates Store from Postgres.
    * options = { requiresAuth?: boolean, requiredRole?: 'admin' | 'organizer' | 'student' }
    */
   async function guardPage(options = {}) {
     const { requiresAuth = false, requiredRole = null } = options;
-
-    if (requiresAuth) {
-      const fastUser = await getFastSessionUser();
-      if (fastUser && (!requiredRole || fastUser.role === requiredRole)) {
-        hideAuthOverlay();
-        // Verify against Supabase Auth server in the background without blocking UI
-        init().then((verifiedUser) => {
-          if (!verifiedUser) {
-            const target = getCurrentRelativeUrl();
-            const reason = isConfigured() ? 'auth_required' : 'setup_required';
-            global.location.replace(`login.html?redirect=${encodeURIComponent(target)}&reason=${reason}`);
-            return;
-          }
-          if (requiredRole && verifiedUser.role !== requiredRole) {
-            global.location.reload();
-          }
-        });
-        return { allowed: true, user: fastUser, reason: null };
-      }
-    }
 
     let overlayTimer = null;
     if (requiresAuth && document.body) {
       document.body.classList.add('cc-auth-checking');
       overlayTimer = setTimeout(() => {
         if (document.body && document.body.classList.contains('cc-auth-checking')) {
-          showAuthOverlay('Verifying CampusConnect session...');
+          showAuthOverlay('Loading CampusConnect...');
         }
       }, 150);
     }

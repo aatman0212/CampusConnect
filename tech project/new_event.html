@@ -233,9 +233,9 @@
     <div id="campusBotSlot"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="js/supabase-config.js"></script>
-    <script src="js/store.js"></script>
-    <script src="js/auth.js"></script>
+    <script src="js/supabase-config.js?v=20261228-db"></script>
+    <script src="js/store.js?v=20261228-db"></script>
+    <script src="js/auth.js?v=20261228-db"></script>
     <script>
         document.getElementById('sidebarElement').innerHTML = Store.renderSidebar('pitch');
         document.getElementById('notifWidgetSlot').innerHTML = Store.renderTopBarNotificationWidget();
@@ -273,6 +273,7 @@
             if (!guard.allowed) return;
             currentUser = guard.user;
             document.getElementById('sidebarElement').innerHTML = Store.renderSidebar('pitch');
+            document.getElementById('notifWidgetSlot').innerHTML = Store.renderTopBarNotificationWidget();
             document.getElementById('campusBotSlot').innerHTML = Store.renderCampusBotFloating();
             prefillPitchUser(currentUser);
         })();
@@ -308,7 +309,7 @@
             }
         }
 
-        function submitPitch(e) {
+        async function submitPitch(e) {
             e.preventDefault();
             clearPitchError();
 
@@ -418,13 +419,22 @@
                 return showPitchError(check.message);
             }
 
+            const submitBtn = document.getElementById('submitPitchBtn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Submitting pitch...';
+
             let created;
             try {
-                created = Store.pitchEvent(pitchData);
+                created = await Store.pitchEvent(pitchData);
             } catch (err) {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Submit Pitch for Review';
                 return showPitchError(err.message || 'Unable to submit pitch.');
             }
-            const rect = document.getElementById('submitPitchBtn').getBoundingClientRect();
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Submit Pitch for Review';
+
+            const rect = submitBtn.getBoundingClientRect();
             Store.burstParticles(rect.left + rect.width / 2, rect.top);
 
             document.getElementById('modalPitchTitle').textContent = created.title;
