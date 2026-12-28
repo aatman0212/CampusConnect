@@ -1950,9 +1950,12 @@ const Store = (function () {
         <div class="notif-dropdown-menu" id="notifDropdownMenu">
           <div class="notif-dropdown-header">
             <span>Campus Alerts</span>
-            <button onclick="Store.markAllNotificationsRead();" style="font-size: 0.75rem; color: var(--primary); font-weight: 600;">
-              Mark all read
-            </button>
+            <div class="notif-header-actions">
+              <button type="button" onclick="Store.markAllNotificationsRead();" style="font-size: 0.76rem; color: var(--primary); font-weight: 600;">
+                Mark all read
+              </button>
+              <button type="button" class="notif-close-btn" onclick="Store.toggleNotificationTray()" aria-label="Close notifications">&times;</button>
+            </div>
           </div>
           <div class="notif-list">
             ${itemsHtml}
@@ -1962,9 +1965,57 @@ const Store = (function () {
     `;
   }
 
+  function positionNotificationTray() {
+    const menu = document.getElementById('notifDropdownMenu');
+    const wrap = menu ? menu.closest('.notif-dropdown-wrapper') : null;
+    if (!menu || !wrap || !menu.classList.contains('active')) return;
+
+    const vw = window.innerWidth || document.documentElement.clientWidth || 360;
+    const margin = 12;
+    const wrapRect = wrap.getBoundingClientRect();
+
+    // Reset inline positioning before calculating
+    menu.style.left = '';
+    menu.style.right = '';
+    menu.style.width = '';
+    menu.style.maxWidth = '';
+
+    if (vw <= 640) {
+      const targetWidth = Math.min(420, vw - margin * 2);
+      const targetLeftViewport = Math.round((vw - targetWidth) / 2);
+      menu.style.width = `${targetWidth}px`;
+      menu.style.right = 'auto';
+      menu.style.left = `${Math.round(targetLeftViewport - wrapRect.left)}px`;
+      menu.style.transformOrigin = 'top center';
+    } else {
+      const desiredWidth = Math.min(350, vw - margin * 2);
+      menu.style.width = `${desiredWidth}px`;
+      // Default right-aligned to the bell wrapper; shift right if left edge clips viewport
+      const leftEdgeIfRightAligned = wrapRect.right - desiredWidth;
+      if (leftEdgeIfRightAligned < margin) {
+        menu.style.right = 'auto';
+        menu.style.left = `${Math.round(margin - wrapRect.left)}px`;
+        menu.style.transformOrigin = 'top left';
+      } else {
+        menu.style.left = 'auto';
+        menu.style.right = '0';
+        menu.style.transformOrigin = 'top right';
+      }
+    }
+  }
+
   function toggleNotificationTray() {
     const menu = document.getElementById('notifDropdownMenu');
-    if (menu) menu.classList.toggle('active');
+    if (!menu) return;
+    const opening = !menu.classList.contains('active');
+    menu.classList.toggle('active', opening);
+    if (opening) {
+      positionNotificationTray();
+    }
+  }
+
+  if (typeof window !== 'undefined') {
+    window.addEventListener('resize', positionNotificationTray);
   }
 
   function refreshNotificationWidget() {
