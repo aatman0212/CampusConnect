@@ -1255,7 +1255,7 @@ code, .mono {
 
 .calendar-grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -1267,16 +1267,19 @@ code, .mono {
   color: var(--text-muted);
   padding: 8px 0;
   letter-spacing: 0.06em;
+  min-width: 0;
 }
 
 .calendar-cell {
   min-height: 108px;
+  min-width: 0;
   background-color: #ffffff;
   border: 1px solid #f1f5f9;
   border-radius: var(--radius-md);
   padding: 8px;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   transition: var(--transition);
 }
 
@@ -1310,6 +1313,7 @@ code, .mono {
   font-size: 0.71rem;
   font-weight: 600;
   margin-bottom: 4px;
+  max-width: 100%;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
