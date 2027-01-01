@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CampusConnect - Campus Calendar</title>
-    <link rel="stylesheet" href="css/styles.css?v=20261228-notif">
+    <link rel="stylesheet" href="css/styles.css?v=20270101b">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -106,9 +106,9 @@
     <div id="campusBotSlot"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="js/supabase-config.js?v=20261228-notif"></script>
-    <script src="js/store.js?v=20261228-notif"></script>
-    <script src="js/auth.js?v=20261228-notif"></script>
+    <script src="js/supabase-config.js?v=20270101b"></script>
+    <script src="js/store.js?v=20270101b"></script>
+    <script src="js/auth.js?v=20270101b"></script>
     <script>
         document.getElementById('sidebarElement').innerHTML = Store.renderSidebar('calendar');
         document.getElementById('notifWidgetSlot').innerHTML = Store.renderTopBarNotificationWidget();
@@ -240,7 +240,19 @@
             document.getElementById('modalEventSpots').textContent = `${event.spots} spots left (of ${event.capacity})`;
             document.getElementById('modalEventOrganizer').textContent = event.organizer;
 
-            document.getElementById('btnBookFromCalendar').href = `book.html?event=${realIdx}`;
+            const bookBtn = document.getElementById('btnBookFromCalendar');
+            const isClosed = Store.isRegistrationClosed(event);
+            if (isClosed) {
+                bookBtn.removeAttribute('href');
+                bookBtn.style.opacity = '0.55';
+                bookBtn.style.pointerEvents = 'none';
+                bookBtn.textContent = Store.isEventPast(event) ? 'Event Ended' : (event.spots <= 0 ? 'Event Full' : 'Registration Closed');
+            } else {
+                bookBtn.href = `book.html?event=${realIdx}`;
+                bookBtn.style.opacity = '1';
+                bookBtn.style.pointerEvents = 'auto';
+                bookBtn.textContent = 'Book Spot Now';
+            }
 
             const gStart = event.startDate.replace(/-/g, '') + 'T100000Z';
             const gEnd = (event.endDate || event.startDate).replace(/-/g, '') + 'T180000Z';

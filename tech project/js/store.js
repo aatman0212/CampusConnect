@@ -114,6 +114,14 @@ const Store = (function () {
     return /^https?:\/\/[^\s/$.?#].[^\s]*$/i.test(val);
   }
 
+  function isSafeImageSrc(url) {
+    const val = String(url || '').trim();
+    if (!val) return false;
+    if (isSafeHttpUrl(val)) return true;
+    // Allow compressed raster image data URLs only (never SVG/HTML)
+    return /^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(val);
+  }
+
   function getLocalTodayStr() {
     const d = new Date();
     const y = d.getFullYear();
@@ -131,11 +139,45 @@ const Store = (function () {
     return `${y}-${m}-${day}`;
   }
 
+  function parseEventDateTime(dateStr, timeStr, fallbackHour = 0, fallbackMin = 0) {
+    const matchDate = String(dateStr || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!matchDate) return null;
+    const year = parseInt(matchDate[1], 10);
+    const month = parseInt(matchDate[2], 10) - 1;
+    const day = parseInt(matchDate[3], 10);
+    let hour = fallbackHour;
+    let minute = fallbackMin;
+
+    const matchTime = String(timeStr || '').trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
+    if (matchTime) {
+      hour = parseInt(matchTime[1], 10);
+      minute = parseInt(matchTime[2], 10);
+      const meridiem = (matchTime[3] || '').toUpperCase();
+      if (meridiem === 'PM' && hour < 12) hour += 12;
+      if (meridiem === 'AM' && hour === 12) hour = 0;
+    }
+
+    return new Date(year, month, day, hour, minute, 0, 0);
+  }
+
+  function hasEventStarted(evt) {
+    if (!evt) return false;
+    if (evt.isLiveNow === true) return true;
+    const startDt = parseEventDateTime(evt.startDate, evt.time, 0, 0);
+    if (!startDt) return false;
+    return Date.now() >= startDt.getTime();
+  }
+
   function isEventPast(evt) {
     if (!evt) return true;
     const end = evt.endDate || evt.startDate;
     if (!end) return false;
     return end < getLocalTodayStr();
+  }
+
+  function isRegistrationClosed(evt) {
+    if (!evt) return true;
+    return evt.spots <= 0 || isEventPast(evt) || hasEventStarted(evt);
   }
 
   function formatRelativeTime(iso) {
@@ -1035,6 +1077,12 @@ const Store = (function () {
       : state.approvedEvents[eventIndexOrId];
     if (!event) {
       return { success: false, message: 'Event not found.' };
+    }
+    if (isEventPast(event)) {
+      return { success: false, message: 'Registration is closed because this event has already ended.' };
+    }
+    if (hasEventStarted(event)) {
+      return { success: false, message: 'Registration is closed because this event has already started.' };
     }
 
     const client = getDb();
@@ -2244,7 +2292,10 @@ const Store = (function () {
     const modal = ensureEventDetailsModal();
     if (!modal) return;
     const realIndex = state.approvedEvents.findIndex((e) => e.id === evt.id);
-    const isSoldOut = evt.spots <= 0 || isEventPast(evt);
+    const hasEnded = isEventPast(evt);
+    const hasStarted = hasEventStarted(evt);
+    const isSoldOut = evt.spots <= 0;
+    const regClosed = hasEnded || hasStarted || isSoldOut;
     const isSaved = isEventSaved(evt.id);
 
     modal.innerHTML = `
@@ -2256,7 +2307,7 @@ const Store = (function () {
               <span class="badge ${evt.eventType === 'Group' ? 'badge-group' : 'badge-solo'}">
                 ${evt.eventType === 'Group' ? `Group (${escapeHtml(evt.groupRange || '2-5')})` : 'Solo Entry'}
               </span>
-              ${evt.isLiveNow ? `<span class="badge badge-danger">LIVE NOW</span>` : ''}
+              ${evt.isLiveNow ? `<span class="badge badge-danger">LIVE NOW</span>` : (hasEnded ? `<span class="badge badge-warning">Ended</span>` : (hasStarted ? `<span class="badge badge-warning">Already Started</span>` : ''))}
             </div>
             <h3 style="font-size: 1.28rem; font-weight: 800; line-height: 1.25;">${escapeHtml(evt.title)}</h3>
           </div>
@@ -2285,11 +2336,12 @@ const Store = (function () {
                 ${icon('users', 'cc-icon-sm')} Squads
               </a>
             ` : ''}
-            ${evt.status === 'approved' && !isSoldOut && realIndex >= 0 ? `
+            ${evt.status === 'approved' && !regClosed && realIndex >= 0 ? `
               <a href="book.html?event=${realIndex}" class="btn btn-primary btn-sm">
                 ${icon('ticket', 'cc-icon-sm')} Book Spot
               </a>
-            ` : `<button type="button" class="btn btn-secondary btn-sm" onclick="Store.closeEventDetailsModal()">Close</button>`}
+            ` : `${evt.isLiveNow ? `<a href="live_hub.html" class="btn btn-primary btn-sm">${icon('radio', 'cc-icon-sm')} Live Hub</a>` : ''}
+              <button type="button" class="btn btn-secondary btn-sm" onclick="Store.closeEventDetailsModal()">${regClosed && !hasEnded ? 'Registration Closed' : 'Close'}</button>`}
           </div>
         </div>
       </div>
@@ -2395,6 +2447,7 @@ const Store = (function () {
     icon,
     escapeHtml,
     isSafeHttpUrl,
+    isSafeImageSrc,
     syncFromDb,
     ready,
     isDbReady,
@@ -2413,7 +2466,10 @@ const Store = (function () {
     getEventById,
     getLocalTodayStr,
     addDaysStr,
+    parseEventDateTime,
+    hasEventStarted,
     isEventPast,
+    isRegistrationClosed,
     getGoogleCalendarUrl,
     validateEventPitch,
     checkVenueConflict,

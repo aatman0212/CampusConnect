@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CampusConnect - Reserve Event Spot</title>
-    <link rel="stylesheet" href="css/styles.css?v=20261228-notif">
+    <link rel="stylesheet" href="css/styles.css?v=20270101b">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -184,9 +184,9 @@
     <div id="campusBotSlot"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="js/supabase-config.js?v=20261228-notif"></script>
-    <script src="js/store.js?v=20261228-notif"></script>
-    <script src="js/auth.js?v=20261228-notif"></script>
+    <script src="js/supabase-config.js?v=20270101b"></script>
+    <script src="js/store.js?v=20270101b"></script>
+    <script src="js/auth.js?v=20270101b"></script>
     <script>
         document.getElementById('sidebarElement').innerHTML = Store.renderSidebar('home');
         document.getElementById('notifWidgetSlot').innerHTML = Store.renderTopBarNotificationWidget();
@@ -220,15 +220,21 @@
             }
             eventData = events[eventIndex];
             const isExpiredEvent = Store.isEventPast(eventData);
-            if (isExpiredEvent) {
+            const hasStartedEvent = Store.hasEventStarted(eventData);
+            if (isExpiredEvent || hasStartedEvent) {
                 const sb = document.getElementById('submitBtn');
                 if (sb) {
                     sb.disabled = true;
-                    sb.textContent = 'Event Ended — Registration Closed';
+                    sb.textContent = isExpiredEvent
+                        ? 'Event Ended — Registration Closed'
+                        : 'Event Started — Registration Closed';
                     sb.style.opacity = '0.6';
                     sb.style.cursor = 'not-allowed';
                 }
-                Store.showToast('This event has already ended.', 'error');
+                Store.showToast(
+                    isExpiredEvent ? 'This event has already ended.' : 'Registration is closed because this event has already started.',
+                    'error'
+                );
             }
             minG = eventData.minGroupSize || 2;
             maxG = eventData.maxGroupSize || 5;
@@ -300,6 +306,10 @@
 
             if (Store.isEventPast(eventData)) {
                 Store.showToast('Cannot register for an event that has already ended.', 'error');
+                return;
+            }
+            if (Store.hasEventStarted(eventData)) {
+                Store.showToast('Registration is closed because this event has already started.', 'error');
                 return;
             }
 

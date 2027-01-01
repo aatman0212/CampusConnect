@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CampusConnect - Reviews &amp; Photo Gallery</title>
-    <link rel="stylesheet" href="css/styles.css?v=20261228-notif">
+    <link rel="stylesheet" href="css/styles.css?v=20270101b">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -51,18 +51,22 @@
                     <span style="font-size: 0.8rem; color: var(--text-muted);">Recent campus fests</span>
                 </div>
 
-                <div class="photo-gallery-grid">
+                <div class="photo-gallery-grid" id="highlightsGalleryGrid">
                     <div class="gallery-photo-item">
-                        <img src="https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=600&q=80" alt="Hackathon Coding">
+                        <img src="https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=600&q=80" alt="Hackathon Coding" loading="lazy">
+                        <div class="gallery-photo-caption">Hackathon Coding</div>
                     </div>
                     <div class="gallery-photo-item">
-                        <img src="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=600&q=80" alt="Concert Stage">
+                        <img src="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=600&q=80" alt="Concert Stage" loading="lazy">
+                        <div class="gallery-photo-caption">Concert Stage</div>
                     </div>
                     <div class="gallery-photo-item">
-                        <img src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=600&q=80" alt="Tech Workshop">
+                        <img src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=600&q=80" alt="Tech Workshop" loading="lazy">
+                        <div class="gallery-photo-caption">Tech Workshop</div>
                     </div>
                     <div class="gallery-photo-item">
-                        <img src="https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=600&q=80" alt="Football Tournament">
+                        <img src="https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=600&q=80" alt="Football Tournament" loading="lazy">
+                        <div class="gallery-photo-caption">Football Tournament</div>
                     </div>
                 </div>
             </div>
@@ -108,8 +112,18 @@
                         <textarea id="reviewComment" class="form-control" rows="4" required placeholder="Share your experience with organization, speakers, or venue..."></textarea>
                     </div>
                     <div class="form-group">
-                        <label for="reviewPhotoUrl">Photo URL (Optional)</label>
-                        <input type="url" id="reviewPhotoUrl" class="form-control" placeholder="https://example.com/photo.jpg">
+                        <label for="reviewPhotoFile">Add Photo (Optional)</label>
+                        <input type="file" id="reviewPhotoFile" accept="image/png,image/jpeg,image/webp,image/gif" style="display: none;" onchange="handleReviewPhotoSelect(event)">
+                        <label for="reviewPhotoFile" class="review-photo-upload" id="reviewPhotoUploadLabel">
+                            Choose a photo from your device (JPG, PNG, WebP)
+                        </label>
+                        <div class="review-photo-preview-wrap" id="reviewPhotoPreviewWrap">
+                            <img id="reviewPhotoPreviewImg" alt="Selected review photo preview">
+                            <button type="button" class="review-photo-remove-btn" onclick="clearReviewPhoto()">Remove</button>
+                        </div>
+                        <div style="margin-top: 8px;">
+                            <input type="url" id="reviewPhotoUrl" class="form-control" placeholder="Or paste an image URL (https://...)" oninput="handleReviewPhotoUrlInput()">
+                        </div>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -123,9 +137,9 @@
     <div id="campusBotSlot"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="js/supabase-config.js?v=20261228-notif"></script>
-    <script src="js/store.js?v=20261228-notif"></script>
-    <script src="js/auth.js?v=20261228-notif"></script>
+    <script src="js/supabase-config.js?v=20270101b"></script>
+    <script src="js/store.js?v=20270101b"></script>
+    <script src="js/auth.js?v=20270101b"></script>
     <script>
         document.getElementById('sidebarElement').innerHTML = Store.renderSidebar('reviews');
         document.getElementById('notifWidgetSlot').innerHTML = Store.renderTopBarNotificationWidget();
@@ -140,6 +154,110 @@
 
         let currentUser = Store.getCurrentUser();
         let selectedStars = 5;
+        let uploadedReviewPhotoDataUrl = '';
+
+        const CURATED_HIGHLIGHTS = [
+            { url: 'https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=600&q=80', label: 'Hackathon Coding' },
+            { url: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=600&q=80', label: 'Concert Stage' },
+            { url: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=600&q=80', label: 'Tech Workshop' },
+            { url: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=600&q=80', label: 'Football Tournament' }
+        ];
+
+        function compressImageFile(file, maxDim = 960, quality = 0.78) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onerror = () => reject(new Error('Could not read the selected image file.'));
+                reader.onload = () => {
+                    const img = new Image();
+                    img.onerror = () => reject(new Error('Invalid image file. Please choose a JPG, PNG, WebP, or GIF image.'));
+                    img.onload = () => {
+                        let { width, height } = img;
+                        if (width > maxDim || height > maxDim) {
+                            const ratio = Math.min(maxDim / width, maxDim / height);
+                            width = Math.round(width * ratio);
+                            height = Math.round(height * ratio);
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+                        resolve(canvas.toDataURL('image/jpeg', quality));
+                    };
+                    img.src = reader.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function handleReviewPhotoSelect(e) {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            if (!/^image\/(jpeg|jpg|png|webp|gif)$/i.test(file.type)) {
+                Store.showToast('Please select a JPG, PNG, WebP, or GIF image.', 'error');
+                e.target.value = '';
+                return;
+            }
+            if (file.size > 5 * 1024 * 1024) {
+                Store.showToast('Image must be smaller than 5 MB.', 'error');
+                e.target.value = '';
+                return;
+            }
+            try {
+                const dataUrl = await compressImageFile(file);
+                uploadedReviewPhotoDataUrl = dataUrl;
+                document.getElementById('reviewPhotoUrl').value = '';
+                document.getElementById('reviewPhotoPreviewImg').src = dataUrl;
+                document.getElementById('reviewPhotoPreviewWrap').style.display = 'block';
+                document.getElementById('reviewPhotoUploadLabel').textContent = `Selected: ${file.name}`;
+            } catch (err) {
+                Store.showToast(err.message || 'Could not process image.', 'error');
+                clearReviewPhoto();
+            }
+        }
+
+        function handleReviewPhotoUrlInput() {
+            const url = document.getElementById('reviewPhotoUrl').value.trim();
+            if (url && Store.isSafeHttpUrl(url)) {
+                uploadedReviewPhotoDataUrl = '';
+                document.getElementById('reviewPhotoFile').value = '';
+                document.getElementById('reviewPhotoUploadLabel').textContent = 'Choose a photo from your device (JPG, PNG, WebP)';
+                document.getElementById('reviewPhotoPreviewImg').src = url;
+                document.getElementById('reviewPhotoPreviewWrap').style.display = 'block';
+            } else if (!uploadedReviewPhotoDataUrl) {
+                document.getElementById('reviewPhotoPreviewWrap').style.display = 'none';
+            }
+        }
+
+        function clearReviewPhoto() {
+            uploadedReviewPhotoDataUrl = '';
+            document.getElementById('reviewPhotoFile').value = '';
+            document.getElementById('reviewPhotoUrl').value = '';
+            document.getElementById('reviewPhotoPreviewImg').removeAttribute('src');
+            document.getElementById('reviewPhotoPreviewWrap').style.display = 'none';
+            document.getElementById('reviewPhotoUploadLabel').textContent = 'Choose a photo from your device (JPG, PNG, WebP)';
+        }
+
+        function renderHighlightsGallery(reviews) {
+            const grid = document.getElementById('highlightsGalleryGrid');
+            if (!grid) return;
+            const seen = new Set(CURATED_HIGHLIGHTS.map(h => h.url));
+            const communityPhotos = [];
+            for (const r of (reviews || [])) {
+                if (r.photoUrl && Store.isSafeImageSrc(r.photoUrl) && !seen.has(r.photoUrl)) {
+                    seen.add(r.photoUrl);
+                    communityPhotos.push({ url: r.photoUrl, label: r.eventTitle || 'Student Photo' });
+                    if (communityPhotos.length >= 4) break;
+                }
+            }
+            const items = [...CURATED_HIGHLIGHTS, ...communityPhotos];
+            grid.innerHTML = items.map(item => `
+                <div class="gallery-photo-item">
+                    <img src="${Store.escapeHtml(item.url)}" alt="${Store.escapeHtml(item.label)}" loading="lazy" onerror="this.closest('.gallery-photo-item').style.display='none'">
+                    <div class="gallery-photo-caption">${Store.escapeHtml(item.label)}</div>
+                </div>
+            `).join('');
+        }
 
         function populateEventDropdowns() {
             const events = Store.getApprovedEvents();
@@ -173,6 +291,7 @@
 
         function renderReviews() {
             const reviews = Store.getReviews();
+            renderHighlightsGallery(reviews);
             const filterVal = document.getElementById('reviewEventFilter').value;
             const grid = document.getElementById('reviewsGrid');
 
@@ -209,9 +328,9 @@
                         "${Store.escapeHtml(r.comment)}"
                     </p>
 
-                    ${Store.isSafeHttpUrl(r.photoUrl) ? `
-                        <div style="height: 140px; border-radius: var(--radius-md); overflow: hidden; margin-top: 2px;">
-                            <img src="${Store.escapeHtml(r.photoUrl)}" alt="Event recap" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.parentElement.style.display='none'">
+                    ${Store.isSafeImageSrc(r.photoUrl) ? `
+                        <div style="height: 160px; border-radius: var(--radius-md); overflow: hidden; margin-top: 2px; background: var(--bg-subtle);">
+                            <img src="${Store.escapeHtml(r.photoUrl)}" alt="${Store.escapeHtml(r.eventTitle)} photo" loading="lazy" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.parentElement.style.display='none'">
                         </div>
                     ` : ''}
 
@@ -246,13 +365,18 @@
         async function handleReviewSubmit(e) {
             e.preventDefault();
             const comment = document.getElementById('reviewComment').value.trim();
-            const photoUrl = document.getElementById('reviewPhotoUrl').value.trim();
+            const typedUrl = document.getElementById('reviewPhotoUrl').value.trim();
+            const finalPhoto = uploadedReviewPhotoDataUrl || typedUrl;
             if (comment.length < 5) {
                 Store.showToast('Please write a review comment of at least 5 characters.', 'error');
                 return;
             }
-            if (photoUrl && !Store.isSafeHttpUrl(photoUrl)) {
+            if (typedUrl && !uploadedReviewPhotoDataUrl && !Store.isSafeHttpUrl(typedUrl)) {
                 Store.showToast('Photo URL must start with http:// or https://.', 'error');
+                return;
+            }
+            if (finalPhoto && !Store.isSafeImageSrc(finalPhoto)) {
+                Store.showToast('Invalid image selected.', 'error');
                 return;
             }
             try {
@@ -262,7 +386,7 @@
                     comment,
                     reviewerName: currentUser ? currentUser.name : 'Student Attendee',
                     reviewerBranch: currentUser ? currentUser.branch : 'General',
-                    photoUrl
+                    photoUrl: finalPhoto
                 });
             } catch (err) {
                 Store.showToast(err.message || 'Could not post review.', 'error');
@@ -273,7 +397,7 @@
             Store.showToast('Review published.', 'success');
             renderReviews();
             document.getElementById('reviewComment').value = '';
-            document.getElementById('reviewPhotoUrl').value = '';
+            clearReviewPhoto();
         }
 
         populateEventDropdowns();
