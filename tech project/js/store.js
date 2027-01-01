@@ -90,7 +90,8 @@ const Store = (function () {
     share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>',
     moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
     sun: '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>',
-    download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>'
+    download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+    moreVertical: '<circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/>'
   };
 
   function icon(name, extraClass = '') {
@@ -616,8 +617,15 @@ const Store = (function () {
     if (typeof document === 'undefined') return;
     document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
       const isDark = theme === 'dark';
-      btn.innerHTML = `${icon(isDark ? 'sun' : 'moon', 'cc-icon-sm')}<span>${isDark ? 'Light Mode' : 'Dark Mode'}</span>`;
+      const label = isDark ? 'Switch to light mode' : 'Switch to dark mode';
+      if (btn.hasAttribute('data-icon-only')) {
+        btn.innerHTML = icon(isDark ? 'sun' : 'moon', 'cc-icon-sm');
+      } else {
+        btn.innerHTML = `${icon(isDark ? 'sun' : 'moon', 'cc-icon-sm')}<span>${isDark ? 'Light Mode' : 'Dark Mode'}</span>`;
+      }
       btn.setAttribute('aria-pressed', String(isDark));
+      btn.setAttribute('aria-label', label);
+      btn.setAttribute('title', label);
     });
   }
 
@@ -1924,6 +1932,12 @@ const Store = (function () {
       </a>
     `).join('');
 
+    const themeBtnHtml = `
+      <button type="button" class="btn-sidebar-action" data-theme-toggle data-icon-only onclick="Store.toggleTheme()" aria-pressed="${getTheme() === 'dark'}" aria-label="${getTheme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}" title="${getTheme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}">
+        ${icon(getTheme() === 'dark' ? 'sun' : 'moon', 'cc-icon-sm')}
+      </button>
+    `;
+
     const userHtml = user ? `
       <div class="user-profile-brief">
         <a href="profile.html" class="user-avatar" title="View Profile">${escapeHtml(user.name.charAt(0).toUpperCase())}</a>
@@ -1932,11 +1946,15 @@ const Store = (function () {
           <div class="user-role-badge">${user.role === 'admin' ? 'Administrator' : user.role === 'organizer' ? 'Organizer' : 'Student'}</div>
         </div>
       </div>
-      <button onclick="Store.logout()" class="btn-sidebar-action" title="Sign Out" aria-label="Sign Out">
-        ${icon('logout')}
-      </button>
+      <div class="sidebar-footer-actions">
+        ${themeBtnHtml}
+        <button onclick="Store.logout()" class="btn-sidebar-action" title="Sign Out" aria-label="Sign Out">
+          ${icon('logout', 'cc-icon-sm')}
+        </button>
+      </div>
     ` : `
-      <a href="login.html" class="btn btn-primary btn-sm btn-block">Sign In / Register</a>
+      <a href="login.html" class="btn btn-primary btn-sm" style="flex: 1;">Sign In / Register</a>
+      ${themeBtnHtml}
     `;
 
     return `
@@ -1963,12 +1981,6 @@ const Store = (function () {
           </a>
         ` : ''}
       </nav>
-      <div class="sidebar-theme-row">
-        <button type="button" class="sidebar-theme-btn" data-theme-toggle onclick="Store.toggleTheme()" aria-pressed="${getTheme() === 'dark'}">
-          ${icon(getTheme() === 'dark' ? 'sun' : 'moon', 'cc-icon-sm')}
-          <span>${getTheme() === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
-        </button>
-      </div>
       <div class="sidebar-user">
         ${userHtml}
       </div>

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CampusConnect - Discover Campus Events</title>
-    <link rel="stylesheet" href="css/styles.css?v=20270101c">
+    <link rel="stylesheet" href="css/styles.css?v=20270101d">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -23,9 +23,6 @@
             </div>
             <div class="top-bar-actions">
                 <div id="notifWidgetSlot"></div>
-                <a href="my_events.html?tab=saved" class="btn btn-secondary btn-sm" id="topSavedBtn" title="View all saved events">
-                    Saved
-                </a>
                 <a href="new_event.html" class="btn btn-primary btn-sm" id="pitchHeaderBtn">
                     + Pitch Event
                 </a>
@@ -70,11 +67,8 @@
                         <button class="filter-pill" data-category="gaming">Gaming</button>
                     </div>
 
-                    <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-                        <button type="button" class="filter-pill" id="savedOnlyBtn" onclick="toggleSavedFilter()" aria-pressed="false">
-                            Saved (0)
-                        </button>
-                        <select id="typeFilter" class="form-control" style="width: auto; padding: 7px 12px; font-size: 0.84rem;">
+                    <div style="display: flex; gap: 8px; align-items: center;">
+                        <select id="typeFilter" class="form-control" style="width: auto; padding: 7px 12px; font-size: var(--text-sm);">
                             <option value="all">All Formats</option>
                             <option value="Solo">Solo Events</option>
                             <option value="Group">Group Events</option>
@@ -101,9 +95,9 @@
     <div id="campusBotSlot"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="js/supabase-config.js?v=20270101c"></script>
-    <script src="js/store.js?v=20270101c"></script>
-    <script src="js/auth.js?v=20270101c"></script>
+    <script src="js/supabase-config.js?v=20270101d"></script>
+    <script src="js/store.js?v=20270101d"></script>
+    <script src="js/auth.js?v=20270101d"></script>
     <script>
         document.getElementById('sidebarElement').innerHTML = Store.renderSidebar('home');
         document.getElementById('notifWidgetSlot').innerHTML = Store.renderTopBarNotificationWidget();
@@ -136,23 +130,44 @@
         let isLoadingDb = true;
 
         function updateSavedPill() {
-            const btn = document.getElementById('savedOnlyBtn');
-            const topBtn = document.getElementById('topSavedBtn');
             const banner = document.getElementById('savedFilterBanner');
-            const count = Store.getSavedEventIds().length;
-            if (btn) {
-                btn.innerHTML = `${Store.icon('bookmark', 'cc-icon-sm')} Saved (${count})`;
-                btn.classList.toggle('active', savedOnly);
-                btn.setAttribute('aria-pressed', String(savedOnly));
-            }
-            if (topBtn) {
-                topBtn.innerHTML = `${Store.icon('bookmark', 'cc-icon-sm')} Saved${count > 0 ? ` (${count})` : ''}`;
-            }
             if (banner) {
                 banner.style.display = savedOnly ? 'flex' : 'none';
             }
             Store.refreshSidebarSavedBadge();
         }
+
+        function closeAllCardMenus() {
+            document.querySelectorAll('.card-overflow-menu.open').forEach(menu => {
+                menu.classList.remove('open');
+                const trigger = menu.previousElementSibling;
+                if (trigger) trigger.setAttribute('aria-expanded', 'false');
+            });
+        }
+
+        function toggleCardMenu(btn, e) {
+            e.stopPropagation();
+            const menu = btn.nextElementSibling;
+            if (!menu) return;
+            const willOpen = !menu.classList.contains('open');
+            closeAllCardMenus();
+            if (willOpen) {
+                menu.classList.add('open');
+                btn.setAttribute('aria-expanded', 'true');
+            }
+        }
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.card-overflow-wrap')) {
+                closeAllCardMenus();
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeAllCardMenus();
+            }
+        });
 
         function toggleSavedFilter() {
             savedOnly = !savedOnly;
@@ -263,9 +278,9 @@
                             <h3 class="card-title" style="margin-bottom: 0;">
                                 <button type="button" class="card-title-btn" onclick="Store.openEventDetailsModal('${Store.escapeHtml(event.id)}')">${Store.escapeHtml(event.title)}</button>
                             </h3>
-                            <a href="reviews.html" title="View Reviews" style="display: inline-flex; align-items: center; gap: 3px; font-size: 0.78rem; font-weight: 700; color: #b45309; background: #fffbeb; padding: 2px 7px; border-radius: 99px; white-space: nowrap;">
+                            <span class="rating-pill" title="Student rating">
                                 ${Store.icon('star', 'cc-icon-sm')} ${event.rating || '5.0'}
-                            </a>
+                            </span>
                         </div>
                         <p class="card-desc">${Store.escapeHtml(event.description)}</p>
 
@@ -298,47 +313,54 @@
                                 <span style="color: ${event.spots <= 10 ? 'var(--danger)' : 'var(--text-main)'};">
                                     ${isSoldOut ? 'Sold Out' : `${event.spots} spots remaining`}
                                 </span>
-                                <span style="color: var(--text-muted); font-size: 0.72rem;">${event.capacity} capacity</span>
+                                <span style="color: var(--text-muted);">${event.capacity} capacity</span>
                             </div>
                             <div class="progress-track">
                                 <div class="progress-bar-fill ${event.spots <= 10 ? 'warning' : ''}" style="width: ${spotsPercentage}%;"></div>
                             </div>
                         </div>
 
-                        <div class="card-footer" style="flex-wrap: wrap;">
+                        <div class="card-footer">
                             ${!regClosed
-                                ? `<a href="book.html?event=${realIndex}" class="btn btn-primary btn-sm" style="flex: 1 1 130px;">
+                                ? `<a href="book.html?event=${realIndex}" class="btn btn-primary btn-sm">
                                     ${Store.icon('ticket', 'cc-icon-sm')} Book Spot
                                    </a>`
                                 : (hasStarted && event.isLiveNow
-                                    ? `<a href="live_hub.html" class="btn btn-primary btn-sm" style="flex: 1 1 120px; background: #dc2626;">
+                                    ? `<a href="live_hub.html" class="btn btn-primary btn-sm" title="Event started — registration closed">
                                         ${Store.icon('radio', 'cc-icon-sm')} Live Hub
-                                       </a>
-                                       <button disabled class="btn btn-secondary btn-sm" style="flex: 1 1 140px; opacity: 0.7; cursor: not-allowed;">
-                                        Registration Closed
-                                       </button>`
-                                    : `<button disabled class="btn btn-secondary btn-sm" style="flex: 1 1 130px; opacity: 0.6; cursor: not-allowed;">
-                                        ${isSoldOut ? 'Event Full' : 'Registration Closed'}
+                                       </a>`
+                                    : `<button type="button" disabled class="btn btn-secondary btn-sm">
+                                        ${isSoldOut ? 'Event Full' : 'Closed'}
                                        </button>`)
                             }
-                            <button type="button" onclick="Store.openEventDetailsModal('${Store.escapeHtml(event.id)}')" class="btn btn-secondary btn-sm" style="flex: 1 1 110px;">
-                                ${Store.icon('info', 'cc-icon-sm')} Details
+                            <button type="button" onclick="Store.openEventDetailsModal('${Store.escapeHtml(event.id)}')" class="btn btn-secondary btn-sm">
+                                Details
                             </button>
-                            ${event.eventType === 'Group'
-                                ? `<a href="find_group.html?event=${realIndex}" class="btn btn-secondary btn-sm" style="flex: 1 1 100px;" title="Find squad for this event">
-                                    ${Store.icon('users', 'cc-icon-sm')} Squads
-                                   </a>`
-                                : ''
-                            }
-                            <a href="${Store.getGoogleCalendarUrl(event)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" style="flex: 1 1 135px;" title="Add to Google Calendar" aria-label="Add ${Store.escapeHtml(event.title)} to Google Calendar">
-                                ${Store.icon('calendar', 'cc-icon-sm')} Google Calendar
-                            </a>
-                            <button type="button" onclick="toggleBookmarkByIndex(${realIndex})" class="btn btn-secondary btn-sm btn-bookmark ${Store.isEventSaved(event.id) ? 'saved' : ''}" title="${Store.isEventSaved(event.id) ? 'Remove Bookmark' : 'Save Event'}" aria-label="Bookmark ${Store.escapeHtml(event.title)}">
-                                ${Store.icon('bookmark', 'cc-icon-sm')} ${Store.isEventSaved(event.id) ? 'Saved' : 'Save'}
-                            </button>
-                            <button type="button" onclick="shareEventByIndex(${realIndex})" class="btn btn-secondary btn-sm" title="Copy or Share Event Link" aria-label="Share ${Store.escapeHtml(event.title)}">
-                                ${Store.icon('share', 'cc-icon-sm')} Share
-                            </button>
+                            <div class="card-overflow-wrap">
+                                <button type="button" class="btn btn-secondary btn-sm card-overflow-btn" onclick="toggleCardMenu(this, event)" aria-haspopup="menu" aria-expanded="false" aria-label="More actions for ${Store.escapeHtml(event.title)}">
+                                    ${Store.icon('moreVertical', 'cc-icon-sm')}
+                                </button>
+                                <div class="card-overflow-menu" role="menu">
+                                    <button type="button" role="menuitem" class="card-overflow-item ${Store.isEventSaved(event.id) ? 'is-saved' : ''}" onclick="closeAllCardMenus(); toggleBookmarkByIndex(${realIndex});">
+                                        ${Store.icon('bookmark', 'cc-icon-sm')} ${Store.isEventSaved(event.id) ? 'Remove Saved' : 'Save Event'}
+                                    </button>
+                                    <button type="button" role="menuitem" class="card-overflow-item" onclick="closeAllCardMenus(); shareEventByIndex(${realIndex});">
+                                        ${Store.icon('share', 'cc-icon-sm')} Share Link
+                                    </button>
+                                    <a role="menuitem" class="card-overflow-item" href="${Store.getGoogleCalendarUrl(event)}" target="_blank" rel="noopener noreferrer" onclick="closeAllCardMenus();">
+                                        ${Store.icon('calendar', 'cc-icon-sm')} Add to Calendar
+                                    </a>
+                                    ${event.eventType === 'Group'
+                                        ? `<a role="menuitem" class="card-overflow-item" href="find_group.html?event=${realIndex}" onclick="closeAllCardMenus();">
+                                            ${Store.icon('users', 'cc-icon-sm')} Find Squad
+                                           </a>`
+                                        : ''
+                                    }
+                                    <a role="menuitem" class="card-overflow-item" href="reviews.html" onclick="closeAllCardMenus();">
+                                        ${Store.icon('star', 'cc-icon-sm')} View Reviews
+                                    </a>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 `;
